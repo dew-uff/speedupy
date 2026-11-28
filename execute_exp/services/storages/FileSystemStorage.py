@@ -37,10 +37,10 @@ class FileSystemStorage(Storage):
                     self._serializer.deserialize_from_file(file_path),
                     func_name=func_name,
                 )
-        except FileNotFoundError:
+        except Exception:
+            # A folder or a file that cannot be read leaves what was read.
             pass
-        finally:
-            return data
+        return data
 
     def get_cached_data_of_a_function_call(
         self, func_call_hash: str, func_name=None, use_isolated_connection=False
