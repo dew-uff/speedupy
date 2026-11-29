@@ -3,9 +3,11 @@ import time
 from typing import Dict
 from unittest.mock import Mock
 
-from execute_exp.entitites.CacheData import CacheData
-from execute_exp.services.memory_architecures.AbstractMemArch import AbstractMemArch
-from execute_exp.services.retrieval_strategies.AbstractRetrievalStrategy import (
+from speedupy.execute_exp.entitites.CacheData import CacheData
+from speedupy.execute_exp.services.memory_architecures.AbstractMemArch import (
+    AbstractMemArch,
+)
+from speedupy.execute_exp.services.retrieval_strategies.AbstractRetrievalStrategy import (
     AbstractRetrievalStrategy,
 )
 

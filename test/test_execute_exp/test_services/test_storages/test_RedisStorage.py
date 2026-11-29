@@ -3,10 +3,10 @@ from typing import Dict
 
 import redis
 
-from execute_exp.entitites.CacheData import CacheData
-from execute_exp.services.serializers.Serializer import Serializer
-from execute_exp.services.storages.RedisStorage import RedisStorage
-from execute_exp.services.storages.Storage import Storage
+from speedupy.execute_exp.entitites.CacheData import CacheData
+from speedupy.execute_exp.services.serializers.Serializer import Serializer
+from speedupy.execute_exp.services.storages.RedisStorage import RedisStorage
+from speedupy.execute_exp.services.storages.Storage import Storage
 from test_execute_exp.test_services.test_storages.AbstractStorageTest import (
     AbstractStorageTest,
 )

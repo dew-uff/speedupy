@@ -27,7 +27,8 @@ STORAGES = ("sqlite", "file")
 SCRIPTS = ("kwargs_nested.py", "pandas_args.py", "recursive.py", "std_streams.py")
 VALUES = (HASHES, MEM_ARCHS, STRATEGIES, EXEC_MODES, SERIALIZERS, STORAGES, SCRIPTS)
 
-# Hash -> its library in native/lib/ (the ``native`` marker of test/conftest.py).
+# Hash -> its library in src/speedupy/native_lib/ (the ``native`` marker of
+# test/conftest.py).
 NATIVE_HASH_LIBRARIES = {
     "museair": "museair",
     "a5hash": "a5hash",

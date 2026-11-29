@@ -8,14 +8,21 @@ SpeeduPy speeds up scripts by memoizing pure functions with a persistent cache.
 Setup rewrites the user's script to inject the decorators; execution looks the
 results up in a storage.
 
+The code is the package `speedupy`, in `src/speedupy/` (issue #176). `uv sync`
+installs it in `.venv` in editable mode, and the tests import it from there.
+In this file, the path of a module is relative to `src/speedupy/`; a path that
+starts with `native/`, `test/`, `docs/`, `.github/` or `src/` is relative to the
+root of the checkout.
+
 | Directory | Role |
 | :--- | :--- |
-| `setup_exp/` | Setup: reads the user's script, builds the function graph, injects the decorators. |
+| `setup_exp/` | Setup: reads the user's script, builds the function graph, injects the decorators. `setup_exp/setup.py` is the command `speedupy-setup`. |
 | `execute_exp/` | Execution: parameters, settings, hashes, memory architectures, retrieval, serializers. |
 | `entities/` | The storage backends (`*Database.py`): SQLite, MySQL, MongoDB, Redis, Memcached, GridFS. |
-| `speedupy.py` | The decorators and the entry point that the injected script imports. |
-| `native/` | The native hashes (a5hash, MuseAir): the versioned binaries of five platforms, their sources as submodules, the wrappers and the build (`native/README.md`). |
-| `test/` | The tests (unittest classes, run by pytest from Task 5 on). |
+| `speedupy.py` | The decorators and the entry point that the injected script imports (`speedupy.speedupy`). `__init__.py` re-exports the decorators lazily. |
+| `native_lib/` | The versioned binaries of the native hashes, one folder per platform. |
+| `native/` (root) | The native hashes (a5hash, MuseAir): their sources as submodules, the wrappers, the build and the manifest (`native/README.md`). |
+| `test/` (root) | The tests (unittest classes, run by pytest from Task 5 on). |
 | `logger/`, `util.py`, `constants.py`, `SingletonMeta.py` | Shared helpers. |
 
 ## Working conventions
@@ -127,14 +134,14 @@ storage, memory-architecture and environment tests erase all four servers.
 `uv run pytest` is safe: it deselects every test that needs a server and runs in
 a scratch directory (see "Running the tests"). What is still unsafe:
 
-- Do not run `setup_exp/setup.py` with a server storage (`-s redis`, `mongo`,
+- Do not run `speedupy-setup` with a server storage (`-s redis`, `mongo`,
   `gridfs`, `mongo-file`, `mongo-gridfs` or `mysql`), or
   `SPEEDUPY_TEST_SERVERS=1 uv run pytest`, against servers on this machine that
   hold data that matters. Run them against the disposable servers of
   `compose.yaml` (see "Running the tests with servers").
 - Do not bypass the harness with `python -m unittest`. It runs every server
-  test, and a setup test writes and removes `__init__.py` in the current
-  directory, which at the repository root is a tracked file.
+  test, and setup tests write and remove `__init__.py` and `.speedupy/` in the
+  current directory.
 
 ## Reproduction traps
 
@@ -144,14 +151,21 @@ it by running.
 - **argv:** `get_params()` in `execute_exp/parser_params.py` parses `sys.argv`
   the first time `SpeeduPySettings()` is built, and `speedupy.py` builds it at
   import. Under pytest, any option (`-q`, `-k`, `-m`) makes argparse exit 2.
-- **The root is a package:** the repository root has an `__init__.py`. A
-  `conftest.py` at the root would be imported as `speedupy.conftest` when the
-  checkout directory is named `speedupy`, and `from speedupy import
-  deterministic` would then fail. The conftest lives in `test/`, and `test/`
-  never gains an `__init__.py`. Left alone, pytest also makes the root a
-  `Package`: its setup prepends the parent of the checkout to `sys.path`, and
-  `importlib.reload(speedupy)` then reloads the empty `speedupy/__init__.py`
-  instead of `speedupy.py`. The conftest collects the root as a plain directory.
+- **The package is installed, not the checkout:** the tests import `speedupy`
+  from `.venv`, where `uv sync` installs `src/speedupy/` in editable mode. The
+  root of the checkout is not on `sys.path`, so a module or a binary left out of
+  the package fails the tests. An edit under `src/speedupy/` needs no reinstall;
+  a change to `[project.scripts]` or `[build-system]` needs `uv sync`. The
+  conftest lives in `test/`, and `test/` never gains an `__init__.py`: pytest
+  then puts `test/` on `sys.path`, and the tests import their helpers
+  (`remove_paths`, `test_helpers`) by name.
+- **The package imports the execution lazily:** `speedupy/__init__.py`
+  re-exports `deterministic`, `initialize_speedupy` and `maybe_deterministic`
+  through a module `__getattr__`. Importing `speedupy.speedupy` there would run
+  the argv trap above for every submodule: `speedupy-setup` would parse its
+  options with the execution's parser and exit 2, and so would pytest, whose
+  conftest imports `speedupy.SingletonMeta` before it trims `sys.argv`.
+  `test/test_package.py` holds both.
 - **The current directory:** tests write `.speedupy/`, `script_test*.py` and
   `__init__.py` in the current directory and remove them with `remove_paths`
   (`test/remove_paths.py`). The paths in `constants.py` are relative, so
@@ -170,8 +184,10 @@ it by running.
   that builds a singleton under a mock starts from no instance and says so, as
   `test_RedisDatabase.py` does.
 - **Native libraries:** `A5Hash.py` and `MuseairBFastHash.py` (research-grade
-  hashes, D9) load their library on first use from `native/lib/<platform>/`,
-  through `load_native_library` in `execute_exp/services/hashes/native.py`. The
+  hashes, D9) load their library on first use from `native_lib/<platform>/`,
+  inside the package, through `load_native_library` in
+  `execute_exp/services/hashes/native.py`. The manifest of the binaries stays
+  in `native/manifest.json`, at the root. The
   binaries are versioned for Linux x86_64 and aarch64, Windows x64 and macOS
   x86_64 and arm64. A platform without the library raises an `ImportError` that names the hash and the platform, and only that
   hash fails. Never compile a binary on your machine and commit it: only the
@@ -182,11 +198,13 @@ it by running.
   The sources are submodules in `native/vendor/`, needed only to rebuild; a
   plain clone leaves them empty and runs every hash. The design is
   `docs/native-hashes.md`.
-- **Running an experiment:** setup injects `sys.path.append(<cwd>)` and `from
-  speedupy.speedupy import …` into the script, so the checkout must be
-  reachable as `speedupy/` inside the experiment's directory. A script whose
-  name contains `speedupy` is not treated as the user's. The default minimum
-  time (`-mt`) caches nothing in a small script.
+- **Running an experiment:** SpeeduPy must be installed in the environment
+  that runs the experiment (`uv sync` in a checkout, `pip install` elsewhere).
+  `speedupy-setup` injects only `from speedupy.speedupy import …` into the
+  script; the `sys.path.append(<cwd>)` line that 1.x setups injected is
+  harmless and no longer needed. A script whose name contains `speedupy` is not
+  treated as the user's. The default minimum time (`-mt`) caches nothing in a
+  small script.
 - **Server tests share state:** Redis database 0, the `speedupy` databases and
   the whole Memcached. They never run in parallel.
 - **Python:** 3.11 to 3.15 are supported, and numpy, scipy and pandas have
@@ -219,7 +237,7 @@ trims `sys.argv` before any test module loads.
 - **Servers are opt-in.** With `SPEEDUPY_TEST_SERVERS=1` a missing server is an
   error, never a skip. These tests erase data (see "Safety"): see "Running the
   tests with servers" below.
-- **Native tests** run against the binaries of `native/lib/` for the running
+- **Native tests** run against the binaries of `native_lib/` for the running
   platform. They are skipped, with the library and the platform in the reason
   (`-rs`), only where that platform has no such library (a platform outside
   the five); anywhere else a missing or wrong binary fails. A test names its
@@ -384,7 +402,7 @@ The range, or its floor, is stated in these places. They change together:
 In CI, `test` runs the floor and the highest version on `ubuntu-latest`,
 `windows-latest` and `macos-latest`, and the versions between them on Linux
 only. `test-servers` runs the floor and the highest version on Linux (it needs
-Docker). `native-platforms` runs the floor on the platforms of `native/lib/`
+Docker). `native-platforms` runs the floor on the platforms of `native_lib/`
 that `test-servers` does not run on, and `native.yml` builds on the floor. The
 `-latest` labels move when GitHub moves them. To run the suite on a given
 version without touching `.venv`, with a version inside the range:
@@ -433,7 +451,7 @@ status table and the protocol to follow are in `RETROFIT.md`.
   work on one, read `RETROFIT.md` and follow "Protocol" there.
 - When you finish a retrofit task, tell the dev the next one without being
   asked: the task, the model, the effort, and whether to `/clear` first.
-- Do not run the server suite (`SPEEDUPY_TEST_SERVERS=1`) or `setup_exp/setup.py`
+- Do not run the server suite (`SPEEDUPY_TEST_SERVERS=1`) or `speedupy-setup`
   with a server storage before reading "Safety" here: both erase data in the
   database servers on localhost.
 - When a tool is missing on the machine (uv, Python, Docker, `gh`), do not

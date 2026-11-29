@@ -6,8 +6,8 @@ from unittest.mock import patch
 
 from remove_paths import remove_paths
 
-from entities.SQLiteDatabase import SQLiteDatabase
-from setup_exp.services.environment_service import (
+from speedupy.entities.SQLiteDatabase import SQLiteDatabase
+from speedupy.setup_exp.services.environment_service import (
     _cache_folder_exists,
     _create_cache_folder,
     _create_databases,

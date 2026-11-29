@@ -1084,6 +1084,21 @@ installed: `package = false`, and the code imports top-level names (`util`,
 `pip install` of that release in a clean environment runs the four hashes, and
 on another platform the generic wheel runs the two portable ones.
 
+**Progress** (issue #176, which holds the decisions and the plan in four pull
+requests). The task stays pending.
+
+- **Decided on 2026-11-29:** the layout `src/speedupy/`, the command
+  `speedupy-setup`, TestPyPI only (PyPI gets its own issue), `from speedupy
+  import deterministic, initialize_speedupy` kept, and `2.0.0rc2` as the first
+  TestPyPI version. Dependency ranges against exact pins are #175, milestone
+  2.0.
+- **PR 1, package layout:** the code moves under `src/speedupy/` and the
+  binaries to `src/speedupy/native_lib/`; `package = true`; setup injects no
+  `sys.path` line.
+- **Left:** PR 2 (the extras of D7, `CITATION.cff`, the README line), PR 3
+  (one wheel per platform, tested in CI), PR 4 (the release workflow and
+  "Releasing" in `AGENTS.md`).
+
 ### Task 28 — Close the retrofit
 
 Sonnet · low · clear first: yes · depends on: all

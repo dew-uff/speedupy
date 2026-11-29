@@ -2,7 +2,7 @@
 
 Usage: python native/check.py <platform>
 
-Loads every library of native/lib/<platform>/ through ctypes, with the
+Loads every library of src/speedupy/native_lib/<platform>/ through ctypes, with the
 signatures the hash classes use, and compares each result with
 test/test_execute_exp/test_services/test_hashes/native_reference_values.py.
 Also checks that the folder holds exactly the libraries of that platform.
@@ -20,6 +20,8 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+# The binaries live inside the package, next to its modules (#176).
+LIBRARY_ROOT = HERE.parent / "src" / "speedupy" / "native_lib"
 REFERENCE = (
     HERE.parent
     / "test"
@@ -80,7 +82,7 @@ def main(platform):
     if platform not in PLATFORMS:
         sys.exit(f"unknown platform {platform!r}; one of {', '.join(PLATFORMS)}")
     prefix, ext = PLATFORMS[platform]
-    folder = HERE / "lib" / platform
+    folder = LIBRARY_ROOT / platform
     checks = {"a5hash": check_a5hash, "museair": check_museair}
 
     expected_files = {f"{prefix}{base}.{ext}" for base in checks}

@@ -14,7 +14,7 @@ import re
 import unittest
 from pathlib import Path
 
-from execute_exp.parser_params import build_parser
+from speedupy.execute_exp.parser_params import build_parser
 
 CHECKOUT = Path(__file__).resolve().parents[1]
 README = CHECKOUT / "README.md"

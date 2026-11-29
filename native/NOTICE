@@ -1,4 +1,4 @@
-The binaries in native/lib/ are built from two third-party hash
+The binaries in src/speedupy/native_lib/ are built from two third-party hash
 implementations, kept as git submodules in native/vendor/ at the commits
 below: the versions SpeeduPy's measurements used. Their licenses apply to
 their code and travel with the binaries in this file, since a clone without

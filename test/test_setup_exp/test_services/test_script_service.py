@@ -1,14 +1,13 @@
 import ast
-import os
 import unittest
 import unittest.mock
 from unittest.mock import patch
 
 from remove_paths import remove_paths
 
-from setup_exp.entities.FunctionGraph import FunctionGraph
-from setup_exp.entities.Script import Script
-from setup_exp.services.script_service import (
+from speedupy.setup_exp.entities.FunctionGraph import FunctionGraph
+from speedupy.setup_exp.entities.Script import Script
+from speedupy.setup_exp.services.script_service import (
     add_decorator_import,
     decorate_script_functions,
     overwrite_decorated_script,
@@ -69,7 +68,8 @@ class TestScriptService(unittest.TestCase):
         }
         self.script = Script("script_test.py", fileAST, [], functions)
         with patch(
-            "setup_exp.services.script_service.decorate_function", return_value=False
+            "speedupy.setup_exp.services.script_service.decorate_function",
+            return_value=False,
         ):
             self.assertFalse(decorate_script_functions(self.script))
 
@@ -83,7 +83,8 @@ class TestScriptService(unittest.TestCase):
         functions = {"main": fileAST.body[0]}
         self.script = Script("script_test.py", fileAST, [], functions)
         with patch(
-            "setup_exp.services.script_service.decorate_function", return_value=True
+            "speedupy.setup_exp.services.script_service.decorate_function",
+            return_value=True,
         ):
             self.assertTrue(decorate_script_functions(self.script))
 
@@ -107,7 +108,8 @@ class TestScriptService(unittest.TestCase):
         }
         self.script = Script("script_test.py", fileAST, [], functions)
         with patch(
-            "setup_exp.services.script_service.decorate_function", return_value=True
+            "speedupy.setup_exp.services.script_service.decorate_function",
+            return_value=True,
         ):
             self.assertTrue(decorate_script_functions(self.script))
 
@@ -183,8 +185,8 @@ class TestScriptService(unittest.TestCase):
         script = Script("script_test.py", fileAST, [], functions)
 
         add_decorator_import(script, "maybe_deterministic")
-        code1 = ast.unparse(script.AST.body[:3])
-        code2 = f"import sys\nsys.path.append({os.getcwd()!r})\nfrom speedupy.speedupy import maybe_deterministic"
+        code1 = ast.unparse(script.AST.body[:1])
+        code2 = "from speedupy.speedupy import maybe_deterministic"
         code1 = self.normalize_string(code1)
         code2 = self.normalize_string(code2)
         self.assertEqual(code1, code2)
@@ -231,21 +233,22 @@ class TestScriptService(unittest.TestCase):
         script = Script("script_test.py", fileAST, [], functions)
 
         add_decorator_import(script, "initialize_speedupy")
-        code1 = ast.unparse(script.AST.body[:3])
-        code2 = f"import sys\nsys.path.append({os.getcwd()!r})\nfrom speedupy.speedupy import initialize_speedupy"
+        code1 = ast.unparse(script.AST.body[:1])
+        code2 = "from speedupy.speedupy import initialize_speedupy"
         code1 = self.normalize_string(code1)
         code2 = self.normalize_string(code2)
         self.assertEqual(code1, code2)
 
-    def test_add_decorator_import_keeps_a_folder_with_backslashes_and_quotes(self):
-        folder = "C:\\Users\\new\\it's here"
-        script = Script("script_test.py", ast.parse(""), [], {})
+    def test_add_decorator_import_adds_only_the_import(self):
+        # The package is installed: the script needs no folder on sys.path.
+        script = Script("script_test.py", ast.parse("x = 1"), [], {})
 
-        with patch("setup_exp.services.script_service.os.getcwd", return_value=folder):
-            add_decorator_import(script, "initialize_speedupy")
+        add_decorator_import(script, "initialize_speedupy")
 
-        append_call = script.AST.body[1].value
-        self.assertEqual(append_call.args[0].value, folder)
+        self.assertEqual(
+            ast.unparse(script.AST),
+            "from speedupy.speedupy import initialize_speedupy\nx = 1",
+        )
 
     def test_add_decorator_import_initialize_speedupy_when_script_already_has_this_import(
         self,

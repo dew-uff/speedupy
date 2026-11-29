@@ -3,7 +3,7 @@ import io
 import unittest
 from unittest.mock import patch
 
-from execute_exp.parser_params import (
+from speedupy.execute_exp.parser_params import (
     EXEC_MODES,
     EXPERIMENTAL_EXEC_MODES,
     STABLE_EXEC_MODES,

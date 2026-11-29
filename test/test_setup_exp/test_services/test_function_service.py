@@ -4,9 +4,9 @@ import unittest
 
 from remove_paths import remove_paths
 
-from setup_exp.entities.Experiment import Experiment
-from setup_exp.entities.Script import Script
-from setup_exp.services.function_service import (
+from speedupy.setup_exp.entities.Experiment import Experiment
+from speedupy.setup_exp.entities.Script import Script
+from speedupy.setup_exp.services.function_service import (
     decorate_function,
     decorate_main_function,
 )

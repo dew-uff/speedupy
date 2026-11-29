@@ -1,6 +1,6 @@
 import unittest
 
-from execute_exp.services.revalidations.NoRevalidation import NoRevalidation
+from speedupy.execute_exp.services.revalidations.NoRevalidation import NoRevalidation
 
 
 class TestNoRevalidation(unittest.TestCase):

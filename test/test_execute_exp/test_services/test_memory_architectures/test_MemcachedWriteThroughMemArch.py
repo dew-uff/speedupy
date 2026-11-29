@@ -4,9 +4,11 @@ from typing import Dict
 from pymemcache.client.base import Client
 from pymemcache.serde import pickle_serde
 
-from execute_exp.entitites.CacheData import CacheData
-from execute_exp.services.memory_architecures.AbstractMemArch import AbstractMemArch
-from execute_exp.services.memory_architecures.MemcachedWriteThroughMemArch import (
+from speedupy.execute_exp.entitites.CacheData import CacheData
+from speedupy.execute_exp.services.memory_architecures.AbstractMemArch import (
+    AbstractMemArch,
+)
+from speedupy.execute_exp.services.memory_architecures.MemcachedWriteThroughMemArch import (
     MemcachedWriteThroughMemArch,
 )
 from test_execute_exp.test_services.test_memory_architectures.AbstractMemArchTest import (

@@ -2,13 +2,13 @@ import ast
 import unittest
 from unittest.mock import Mock
 
-from setup_exp.entities.Experiment import Experiment
-from setup_exp.entities.FunctionGraph import FunctionGraph
-from setup_exp.entities.Script import Script
-from setup_exp.services.ScriptFunctionCallHierarchyAnalyzer import (
+from speedupy.setup_exp.entities.Experiment import Experiment
+from speedupy.setup_exp.entities.FunctionGraph import FunctionGraph
+from speedupy.setup_exp.entities.Script import Script
+from speedupy.setup_exp.services.ScriptFunctionCallHierarchyAnalyzer import (
     ScriptFunctionCallHierarchyAnalyzer,
 )
-from setup_exp.services.ScriptFunctionGraphCreatorService import (
+from speedupy.setup_exp.services.ScriptFunctionGraphCreatorService import (
     ScriptFunctionGraphCreatorService,
 )
 

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Builds the native hash libraries of one Linux or macOS platform into
-# native/lib/<platform>/. Windows is native/build.ps1. The workflow
+# src/speedupy/native_lib/<platform>/, inside the package. Windows is
+# native/build.ps1. The workflow
 # .github/workflows/native.yml runs this; native/README.md says how and when.
 #
 # Usage: native/build.sh <platform>
@@ -19,7 +20,7 @@ set -euo pipefail
 
 platform="${1:?usage: native/build.sh <platform>}"
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-out="$here/lib/$platform"
+out="$here/../src/speedupy/native_lib/$platform"
 
 case "$platform" in
   linux-x86_64)  shared=(-shared -fPIC -Wl,--as-needed);     ext=so ;;

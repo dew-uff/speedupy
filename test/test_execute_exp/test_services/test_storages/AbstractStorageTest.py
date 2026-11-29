@@ -4,11 +4,13 @@ from typing import Dict
 
 from remove_paths import remove_paths
 
-from constants import Constants
-from execute_exp.entitites.CacheData import CacheData
-from execute_exp.services.serializers.CloudpickleSerializer import CloudpickleSerializer
-from execute_exp.services.serializers.PickleSerializer import PickleSerializer
-from execute_exp.services.storages.Storage import Storage
+from speedupy.constants import Constants
+from speedupy.execute_exp.entitites.CacheData import CacheData
+from speedupy.execute_exp.services.serializers.CloudpickleSerializer import (
+    CloudpickleSerializer,
+)
+from speedupy.execute_exp.services.serializers.PickleSerializer import PickleSerializer
+from speedupy.execute_exp.services.storages.Storage import Storage
 
 
 class AbstractStorageTest(object):

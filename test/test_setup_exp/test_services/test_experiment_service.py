@@ -5,8 +5,8 @@ import unittest.mock
 
 from remove_paths import remove_paths
 
-from execute_exp.parser_params import EXPERIMENTAL_EXEC_MODES
-from setup_exp.services.experiment_service import (
+from speedupy.execute_exp.parser_params import EXPERIMENTAL_EXEC_MODES
+from speedupy.setup_exp.services.experiment_service import (
     create_experiment,
     decorate_experiment_functions,
     get_experiment_functions_hashes,

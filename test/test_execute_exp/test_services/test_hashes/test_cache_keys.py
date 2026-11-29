@@ -13,8 +13,8 @@ import unittest
 import numpy as np
 import pandas as pd
 
-from execute_exp.services.hashes.XXHashHash import XXHashHash
-from execute_exp.services.serializers.PickleSerializer import PickleSerializer
+from speedupy.execute_exp.services.hashes.XXHashHash import XXHashHash
+from speedupy.execute_exp.services.serializers.PickleSerializer import PickleSerializer
 
 FLOATS = np.arange(12, dtype="float64").reshape(3, 4)
 RECORDS = np.array([(1, 2.0)], dtype=[("a", "<i4"), ("b", "<f8")])

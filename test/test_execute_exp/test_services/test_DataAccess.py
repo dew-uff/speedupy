@@ -5,13 +5,17 @@ from unittest.mock import Mock
 
 import xxhash
 
-from execute_exp.entitites.Metadata import Metadata
-from execute_exp.services.DataAccess import DataAccess
-from execute_exp.services.hashes.Hash import Hash
-from execute_exp.services.memory_architecures.AbstractMemArch import AbstractMemArch
-from execute_exp.services.serializers.CloudpickleSerializer import CloudpickleSerializer
-from execute_exp.services.serializers.PickleSerializer import PickleSerializer
-from execute_exp.SpeeduPySettings import SpeeduPySettings
+from speedupy.execute_exp.entitites.Metadata import Metadata
+from speedupy.execute_exp.services.DataAccess import DataAccess
+from speedupy.execute_exp.services.hashes.Hash import Hash
+from speedupy.execute_exp.services.memory_architecures.AbstractMemArch import (
+    AbstractMemArch,
+)
+from speedupy.execute_exp.services.serializers.CloudpickleSerializer import (
+    CloudpickleSerializer,
+)
+from speedupy.execute_exp.services.serializers.PickleSerializer import PickleSerializer
+from speedupy.execute_exp.SpeeduPySettings import SpeeduPySettings
 
 
 class TestDataAccess(unittest.TestCase):

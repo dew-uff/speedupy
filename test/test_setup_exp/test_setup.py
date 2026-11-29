@@ -8,8 +8,8 @@ from unittest.mock import patch
 
 from remove_paths import remove_paths
 
-import setup_exp.setup as setup
-from execute_exp.parser_params import (
+import speedupy.setup_exp.setup as setup
+from speedupy.execute_exp.parser_params import (
     EXEC_MODES,
     EXPERIMENTAL_EXEC_MODES,
     STORAGE_OPTIONS,

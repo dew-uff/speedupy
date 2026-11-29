@@ -47,7 +47,7 @@ in 2.0, consolidated during 2027. These are their open issues, the ones with the
 Setup and execution take the same `--exec-mode`:
 
 ```bash
-python3.11 speedupy/setup_exp/setup.py --exec-mode accurate your_script.py
+speedupy-setup --exec-mode accurate your_script.py
 python3.11 your_script.py --exec-mode accurate
 ```
 

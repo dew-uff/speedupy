@@ -1,6 +1,7 @@
 """pandas arguments: two different DataFrames and Series must not share a key."""
 
 import pandas as pd
+
 from speedupy.speedupy import deterministic
 
 

@@ -1,7 +1,8 @@
 # Native hashes: how to rebuild the binaries
 
-The binaries of `a5hash` and `museair` are versioned in `native/lib/`, one
-folder per platform, so a plain clone of SpeeduPy runs all four hashes. This
+The binaries of `a5hash` and `museair` are versioned inside the package, in
+`src/speedupy/native_lib/`, one folder per platform, so an install from a plain
+clone of SpeeduPy runs all four hashes. This
 page is for the rare change that needs new binaries. The design (why the binaries are here, the platforms, the validation, the
 packaging) is `docs/native-hashes.md`. Every path and command below is from
 the root of the repository.
@@ -38,7 +39,7 @@ the original repositories of the two hashes. This repository stores only which
 commit each one is at (`.gitmodules` holds their addresses).
 
 A plain `git clone` leaves the two folders empty. That is enough to run and
-change SpeeduPy, because the binaries are in `native/lib/`. Only a rebuild
+change SpeeduPy, because the binaries are in `src/speedupy/native_lib/`. Only a rebuild
 needs the sources:
 
 ```bash
@@ -70,23 +71,23 @@ no compiler.
    checks every binary against the reference values on its own system
    (`native/check.py`); a value that differs fails the job. Follow it with
    `gh run watch <run-id>`.
-5. **Download the artifact** `native-binaries` of that run. It holds `lib/`
-   and `manifest.json`, laid out as in `native/`. Take the run of your last
-   commit, and remove the old files first, since `gh run download` does not
-   overwrite:
+5. **Download the artifact** `native-binaries` of that run. It holds
+   `src/speedupy/native_lib/` and `native/manifest.json`, laid out as in the
+   repository. Take the run of your last commit, and remove the old files
+   first, since `gh run download` does not overwrite:
 
    ```bash
    git rev-parse HEAD                                    # the commit the run must show
    gh run list --workflow native.yml --branch issue_<N> --status success \
      --json databaseId,headSha --limit 5                 # the run id of that commit
-   rm -rf native/lib native/manifest.json
-   gh run download <run-id> -n native-binaries -D native
+   rm -rf src/speedupy/native_lib native/manifest.json
+   gh run download <run-id> -n native-binaries -D .
    ```
 
 6. **Check locally:** `uv run pytest`. The reference-value tests run against
    the binaries of your platform, and a test compares every file of
-   `native/lib/` with the sha256 of the manifest.
-7. **Commit** `native/lib/` and `native/manifest.json` together, in a commit
+   `src/speedupy/native_lib/` with the sha256 of the manifest.
+7. **Commit** `src/speedupy/native_lib/` and `native/manifest.json` together, in a commit
    of their own whose message names the run
    (`Issue(#N): Rebuild the native binaries` and the run's address). This
    commit does not start the workflow again. The `native-platforms` job of CI
@@ -154,6 +155,7 @@ uv run python native/check.py macos-arm64
 On Windows, from a Developer PowerShell for Visual Studio (x64):
 `native/build.ps1`, then `uv run python native/check.py windows-amd64`.
 
-These write into `native/lib/<platform>/`. Do not commit what they produce:
-restore the versioned files with `git checkout native/lib` and let the
+These write into `src/speedupy/native_lib/<platform>/`. Do not commit what
+they produce: restore the versioned files with
+`git checkout src/speedupy/native_lib` and let the
 workflow build the binaries that go into the repository.

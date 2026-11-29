@@ -14,14 +14,14 @@ import pymongo.errors
 import redis
 import redis.exceptions
 
-from entities.GridFSDatabase import GridFSDatabase
-from entities.MemcachedDatabase import MemcachedDatabase
-from entities.MongoDatabase import MongoDatabase
-from entities.MySQLDatabase import MySQLDatabase
-from entities.RedisDatabase import RedisDatabase
-from entities.server_errors import ServerUnreachableError
-from execute_exp.services import factory
-from setup_exp.services import environment_service
+from speedupy.entities.GridFSDatabase import GridFSDatabase
+from speedupy.entities.MemcachedDatabase import MemcachedDatabase
+from speedupy.entities.MongoDatabase import MongoDatabase
+from speedupy.entities.MySQLDatabase import MySQLDatabase
+from speedupy.entities.RedisDatabase import RedisDatabase
+from speedupy.entities.server_errors import ServerUnreachableError
+from speedupy.execute_exp.services import factory
+from speedupy.setup_exp.services import environment_service
 
 REDIS_ERROR = redis.exceptions.ConnectionError("Connection refused")
 MONGO_ERROR = pymongo.errors.ServerSelectionTimeoutError("localhost:27017: refused")

@@ -5,13 +5,15 @@ from unittest.mock import patch
 
 import scipy.stats as st
 
-from execute_exp.entitites.FunctionCallProv import FunctionCallProv
-from execute_exp.entitites.Metadata import Metadata
-from execute_exp.services.execution_modes.ProbabilisticErrorMode import (
+from speedupy.execute_exp.entitites.FunctionCallProv import FunctionCallProv
+from speedupy.execute_exp.entitites.Metadata import Metadata
+from speedupy.execute_exp.services.execution_modes.ProbabilisticErrorMode import (
     ProbabilisticErrorMode,
 )
-from execute_exp.services.serializers.CloudpickleSerializer import CloudpickleSerializer
-from execute_exp.services.serializers.PickleSerializer import PickleSerializer
+from speedupy.execute_exp.services.serializers.CloudpickleSerializer import (
+    CloudpickleSerializer,
+)
+from speedupy.execute_exp.services.serializers.PickleSerializer import PickleSerializer
 
 
 class TestProbabilisticErrorMode(unittest.TestCase):
@@ -21,9 +23,9 @@ class TestProbabilisticErrorMode(unittest.TestCase):
         self.fc_prov = FunctionCallProv(
             None, None, None, None, None, None, None, None, None, None, None, None, None
         )
-        self.get_function_call_prov_entry_namespace = "execute_exp.services.execution_modes.ProbabilisticErrorMode.DataAccess.get_function_call_prov_entry"
-        self.set_necessary_helpers_namespace = "execute_exp.services.execution_modes.ProbabilisticErrorMode.ProbabilisticErrorMode._set_necessary_helpers"
-        self.function_outputs_dict_2_array_namespace = "execute_exp.services.execution_modes.ProbabilisticErrorMode.function_outputs_dict_2_array"
+        self.get_function_call_prov_entry_namespace = "speedupy.execute_exp.services.execution_modes.ProbabilisticErrorMode.DataAccess.get_function_call_prov_entry"
+        self.set_necessary_helpers_namespace = "speedupy.execute_exp.services.execution_modes.ProbabilisticErrorMode.ProbabilisticErrorMode._set_necessary_helpers"
+        self.function_outputs_dict_2_array_namespace = "speedupy.execute_exp.services.execution_modes.ProbabilisticErrorMode.function_outputs_dict_2_array"
 
     def test_func_call_can_be_cached_when_function_error_helper_is_none_and_user_set_max_error_per_function(
         self,

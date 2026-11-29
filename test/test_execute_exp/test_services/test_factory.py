@@ -2,59 +2,73 @@ from unittest.mock import patch
 
 import pytest
 
-from execute_exp.services.execution_modes.AccurateMode import AccurateMode
-from execute_exp.services.execution_modes.ProbabilisticCountingMode import (
+from speedupy.execute_exp.services.execution_modes.AccurateMode import AccurateMode
+from speedupy.execute_exp.services.execution_modes.ProbabilisticCountingMode import (
     ProbabilisticCountingMode,
 )
-from execute_exp.services.execution_modes.ProbabilisticErrorMode import (
+from speedupy.execute_exp.services.execution_modes.ProbabilisticErrorMode import (
     ProbabilisticErrorMode,
 )
-from execute_exp.services.factory import (
+from speedupy.execute_exp.services.factory import (
     get_hash,
     get_serializer,
     init_exec_mode,
     init_mem_arch,
     init_revalidation,
 )
-from execute_exp.services.hashes.A5Hash import A5Hash
-from execute_exp.services.hashes.MD5Hash import MD5Hash
-from execute_exp.services.hashes.MuseairBFastHash import MuseairBFastHash
-from execute_exp.services.hashes.XXHashHash import XXHashHash
-from execute_exp.services.memory_architecures.MemcachedWriteBackMemArch import (
+from speedupy.execute_exp.services.hashes.A5Hash import A5Hash
+from speedupy.execute_exp.services.hashes.MD5Hash import MD5Hash
+from speedupy.execute_exp.services.hashes.MuseairBFastHash import MuseairBFastHash
+from speedupy.execute_exp.services.hashes.XXHashHash import XXHashHash
+from speedupy.execute_exp.services.memory_architecures.MemcachedWriteBackMemArch import (
     MemcachedWriteBackMemArch,
 )
-from execute_exp.services.memory_architecures.MemcachedWriteThroughMemArch import (
+from speedupy.execute_exp.services.memory_architecures.MemcachedWriteThroughMemArch import (
     MemcachedWriteThroughMemArch,
 )
-from execute_exp.services.memory_architecures.OneDictAllDataOneDictNewDataMemArch import (
+from speedupy.execute_exp.services.memory_architecures.OneDictAllDataOneDictNewDataMemArch import (
     OneDictAllDataOneDictNewDataMemArch,
 )
-from execute_exp.services.memory_architecures.OneDictMemArch import OneDictMemArch
-from execute_exp.services.memory_architecures.OneDictOldDataOneDictNewDataMemArch import (
+from speedupy.execute_exp.services.memory_architecures.OneDictMemArch import (
+    OneDictMemArch,
+)
+from speedupy.execute_exp.services.memory_architecures.OneDictOldDataOneDictNewDataMemArch import (
     OneDictOldDataOneDictNewDataMemArch,
 )
-from execute_exp.services.memory_architecures.ZeroDictMemArch import ZeroDictMemArch
-from execute_exp.services.retrieval_strategies.EagerRetrieval import EagerRetrieval
-from execute_exp.services.retrieval_strategies.FunctionRetrieval import (
+from speedupy.execute_exp.services.memory_architecures.ZeroDictMemArch import (
+    ZeroDictMemArch,
+)
+from speedupy.execute_exp.services.retrieval_strategies.EagerRetrieval import (
+    EagerRetrieval,
+)
+from speedupy.execute_exp.services.retrieval_strategies.FunctionRetrieval import (
     FunctionRetrieval,
 )
-from execute_exp.services.retrieval_strategies.LazyRetrieval import LazyRetrieval
-from execute_exp.services.revalidations.AdaptativeRevalidation import (
+from speedupy.execute_exp.services.retrieval_strategies.LazyRetrieval import (
+    LazyRetrieval,
+)
+from speedupy.execute_exp.services.revalidations.AdaptativeRevalidation import (
     AdaptativeRevalidation,
 )
-from execute_exp.services.revalidations.FixedRevalidation import FixedRevalidation
-from execute_exp.services.revalidations.NoRevalidation import NoRevalidation
-from execute_exp.services.serializers.CloudpickleSerializer import CloudpickleSerializer
-from execute_exp.services.serializers.PickleSerializer import PickleSerializer
-from execute_exp.services.storages.FileSystemStorage import FileSystemStorage
-from execute_exp.services.storages.GridFSStorage import GridFSStorage
-from execute_exp.services.storages.MongoStorage import MongoStorage
-from execute_exp.services.storages.MongoWithFileSystemStorage import (
+from speedupy.execute_exp.services.revalidations.FixedRevalidation import (
+    FixedRevalidation,
+)
+from speedupy.execute_exp.services.revalidations.NoRevalidation import NoRevalidation
+from speedupy.execute_exp.services.serializers.CloudpickleSerializer import (
+    CloudpickleSerializer,
+)
+from speedupy.execute_exp.services.serializers.PickleSerializer import PickleSerializer
+from speedupy.execute_exp.services.storages.FileSystemStorage import FileSystemStorage
+from speedupy.execute_exp.services.storages.GridFSStorage import GridFSStorage
+from speedupy.execute_exp.services.storages.MongoStorage import MongoStorage
+from speedupy.execute_exp.services.storages.MongoWithFileSystemStorage import (
     MongoWithFileSystemStorage,
 )
-from execute_exp.services.storages.MongoWithGridFSStorage import MongoWithGridFSStorage
-from execute_exp.services.storages.RedisStorage import RedisStorage
-from execute_exp.services.storages.SQLiteStorage import SQLiteStorage
+from speedupy.execute_exp.services.storages.MongoWithGridFSStorage import (
+    MongoWithGridFSStorage,
+)
+from speedupy.execute_exp.services.storages.RedisStorage import RedisStorage
+from speedupy.execute_exp.services.storages.SQLiteStorage import SQLiteStorage
 
 MEM_ARCHS = [
     ("0-dict", ZeroDictMemArch),
@@ -112,7 +126,9 @@ def settings(tmp_path, monkeypatch):
     """
     monkeypatch.chdir(tmp_path)
     (tmp_path / ".speedupy").mkdir()
-    with patch("execute_exp.services.factory.SpeeduPySettings") as SpeeduPySettings:
+    with patch(
+        "speedupy.execute_exp.services.factory.SpeeduPySettings"
+    ) as SpeeduPySettings:
         settings = SpeeduPySettings()
         settings.mem_arch = ["0-dict"]
         settings.retrieval_exec_mode = ["sequential"]

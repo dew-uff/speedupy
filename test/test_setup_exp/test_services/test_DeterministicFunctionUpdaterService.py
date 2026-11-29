@@ -2,10 +2,10 @@ import ast
 import unittest
 from unittest.mock import Mock
 
-from setup_exp.services.DeterministicFunctionUpdaterService import (
+from speedupy.setup_exp.services.DeterministicFunctionUpdaterService import (
     DeterministicFunctionUpdaterService,
 )
-from setup_exp.services.ScriptFunctionCallHierarchyAnalyzer import (
+from speedupy.setup_exp.services.ScriptFunctionCallHierarchyAnalyzer import (
     ScriptFunctionCallHierarchyAnalyzer,
 )
 

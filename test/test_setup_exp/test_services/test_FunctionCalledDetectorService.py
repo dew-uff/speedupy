@@ -5,9 +5,9 @@ import unittest.mock
 
 from remove_paths import remove_paths
 
-from setup_exp.entities.Experiment import Experiment
-from setup_exp.entities.Script import Script
-from setup_exp.services.FunctionCalledDetectorService import (
+from speedupy.setup_exp.entities.Experiment import Experiment
+from speedupy.setup_exp.entities.Script import Script
+from speedupy.setup_exp.services.FunctionCalledDetectorService import (
     FunctionCalledDetectorService,
 )
 

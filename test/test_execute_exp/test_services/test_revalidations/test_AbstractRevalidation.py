@@ -1,15 +1,17 @@
 import unittest
 from unittest.mock import patch
 
-from execute_exp.entitites.FunctionCallProv import FunctionCallProv
-from execute_exp.services.revalidations.AbstractRevalidation import AbstractRevalidation
+from speedupy.execute_exp.entitites.FunctionCallProv import FunctionCallProv
+from speedupy.execute_exp.services.revalidations.AbstractRevalidation import (
+    AbstractRevalidation,
+)
 
 
 class TestAbstractRevalidation(unittest.TestCase):
     def setUp(self):
         self.abstractRevalidation = AbstractRevalidation()
-        self.get_function_call_prov_entry_namespace = "execute_exp.services.revalidations.AbstractRevalidation.DataAccess.get_function_call_prov_entry"
-        self.create_or_update_function_call_prov_entry_namespace = "execute_exp.services.revalidations.AbstractRevalidation.DataAccess.create_or_update_function_call_prov_entry"
+        self.get_function_call_prov_entry_namespace = "speedupy.execute_exp.services.revalidations.AbstractRevalidation.DataAccess.get_function_call_prov_entry"
+        self.create_or_update_function_call_prov_entry_namespace = "speedupy.execute_exp.services.revalidations.AbstractRevalidation.DataAccess.create_or_update_function_call_prov_entry"
         self.fc_prov = FunctionCallProv("", {})
 
     def test_revalidation_in_current_execution_when_revalidation_will_occur(self):

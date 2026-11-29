@@ -52,16 +52,22 @@ $ docker start speedupy-container
 
 # 4. Access the environment shell
 $ docker exec -it speedupy-container /bin/bash
+
+# 5. Inside the container, install SpeeduPy from the mounted folder
+$ python -m pip install -e /app
 ```
 
 ### Option 2: Host Machine (Manual Setup)
 
-For direct host installation, install the required Python packages. The `file` and `sqlite` storages need nothing else.
+For direct host installation, install the pinned Python dependencies, then SpeeduPy itself from the clone, in the environment that will run your experiments (a virtual environment is a good place). The `file` and `sqlite` storages need nothing else.
 
 ```bash
-# Install the Python dependencies
+# From the clone: the pinned dependencies, then SpeeduPy
 $ python3.11 -m pip install -r requirements.txt
+$ python3.11 -m pip install .
 ```
+
+`pip install -e .` installs it in editable mode instead, for working on SpeeduPy itself. The install adds the command `speedupy-setup` (see [Experiment Setup](#3-experiment-setup)).
 
 The server storages and the Memcached memory architectures also need their server: install it with your system's package manager, or try it with Docker ([Trying the server backends with Docker](#trying-the-server-backends-with-docker)). The versions SpeeduPy is tested with are MySQL 9.0.1, MongoDB 6.0.16, Redis 7.4.0 and Memcached 1.6.18.
 
@@ -78,7 +84,7 @@ The server storages and the Memcached memory architectures also need their serve
 
 Research-grade hashes: available and fully tested.
 
-The native hashes (`a5hash`, `museair`) come prebuilt in `native/lib/` for Linux x86_64 and aarch64, Windows x64, and macOS x86_64 and arm64, so a plain clone runs them with no compiler. On any other platform `xxhash` and `md5` still work. To rebuild the binaries (a changed wrapper, source commit or platform), follow [`native/README.md`](native/README.md); the design is [`docs/native-hashes.md`](docs/native-hashes.md).
+The native hashes (`a5hash`, `museair`) come prebuilt in `src/speedupy/native_lib/` for Linux x86_64 and aarch64, Windows x64, and macOS x86_64 and arm64, so an install from a plain clone runs them with no compiler. On any other platform `xxhash` and `md5` still work. To rebuild the binaries (a changed wrapper, source commit or platform), follow [`native/README.md`](native/README.md); the design is [`docs/native-hashes.md`](docs/native-hashes.md).
 
 ---
 
@@ -86,13 +92,7 @@ The native hashes (`a5hash`, `museair`) come prebuilt in `native/lib/` for Linux
 
 This section guides you through preparing your Python scripts for acceleration and setting up the server environment they may need.
 
-The experiment's directory holds your scripts and the SpeeduPy source code in a folder named `speedupy` (a clone, or a link to one). Run the commands below from that directory.
-
-```text
-my_experiment/
-├── file_name.py
-└── speedupy/
-```
+SpeeduPy must be installed in the Python environment that runs your experiment ([How to Install](#how-to-install)); the experiment's directory holds only your scripts. Run the commands below from that directory. If you used SpeeduPy 1.x, remove the `speedupy/` folder or link from the experiment's directory: a copy next to your script comes before the installed package on `sys.path` and would run instead of it.
 
 ### 1. Starting Database Servers
 
@@ -137,11 +137,13 @@ This step analyzes your code, injects the decorators and creates the necessary m
 
 ```bash
 # Replace file_name.py with the name of your main experiment file
-$ python3.11 speedupy/setup_exp/setup.py file_name.py
+$ speedupy-setup file_name.py
 
 # To prepare a server storage, name it with -s/--storage (default: file)
-$ python3.11 speedupy/setup_exp/setup.py -s redis file_name.py
+$ speedupy-setup -s redis file_name.py
 ```
+
+`python3.11 -m speedupy.setup_exp.setup` runs the same setup, for an environment whose scripts folder is not on the `PATH`. Setup adds `from speedupy.speedupy import ...` to your scripts; the `sys.path.append(...)` line that SpeeduPy 1.x added is no longer needed and does no harm.
 
 `-s/--storage` takes the same names as the execution option of the same name: `sqlite`, `redis`, `mongo`, `gridfs`, `mongo-file`, `mongo-gridfs`, `file` and `mysql`. Setup prepares only that storage and never touches the servers of the others, so it needs no server unless you choose one. On the first setup of a directory, it empties the server storage you choose (Redis, MongoDB) or recreates its database (MySQL), so do not point it at a server that holds data you need.
 
@@ -182,7 +184,7 @@ $ python3.11 file_name.py --exec-mode no-cache
 
 ```bash
 # Example: MD5 hashing and SQLite storage
-$ python3.11 speedupy/setup_exp/setup.py -s sqlite file_name.py
+$ speedupy-setup -s sqlite file_name.py
 $ python3.11 file_name.py -H md5 -s sqlite
 ```
 
@@ -199,18 +201,18 @@ You can try the server backends without installing a server: [`compose.yaml`](co
 | `-s mysql` | `mysql` | 3306 |
 | `--mem-arch memcached-wt` or `memcached-wb` | `memcached` | 11211 |
 
-The profile `all` starts the four servers. From the experiment's directory, with the Python dependencies installed:
+The profile `all` starts the four servers. From the experiment's directory, with SpeeduPy installed; `path/to/speedupy` is your clone:
 
 ```bash
 # 1. Start one server; the command returns when it is healthy
-$ docker compose -f speedupy/compose.yaml --profile redis up -d --wait
+$ docker compose -f path/to/speedupy/compose.yaml --profile redis up -d --wait
 
 # 2. Set up the experiment and run it with that storage
-$ python3.11 speedupy/setup_exp/setup.py -s redis file_name.py
+$ speedupy-setup -s redis file_name.py
 $ python3.11 file_name.py -s redis --profile
 
 # 3. Remove the servers, and the cache with them
-$ docker compose -f speedupy/compose.yaml --profile all down -v
+$ docker compose -f path/to/speedupy/compose.yaml --profile all down -v
 ```
 
 These servers are for trying the backends:

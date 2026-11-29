@@ -2,9 +2,13 @@ import random
 import unittest
 from typing import Dict
 
-from execute_exp.entitites.CacheData import CacheData
-from execute_exp.services.memory_architecures.AbstractMemArch import AbstractMemArch
-from execute_exp.services.memory_architecures.OneDictMemArch import OneDictMemArch
+from speedupy.execute_exp.entitites.CacheData import CacheData
+from speedupy.execute_exp.services.memory_architecures.AbstractMemArch import (
+    AbstractMemArch,
+)
+from speedupy.execute_exp.services.memory_architecures.OneDictMemArch import (
+    OneDictMemArch,
+)
 from test_execute_exp.test_services.test_memory_architectures.AbstractOneDictMemArchTest import (
     AbstractOneDictMemArchTest,
 )
@@ -31,11 +35,13 @@ class TestOneDictMemArch(AbstractOneDictMemArchTest, unittest.TestCase):
         self.mem_arch._DATA_DICTIONARY.update(cache_data)
 
     def test_get_new_cache_entries_size(self):
+        # The pickle holds the class path speedupy.execute_exp.entitites.CacheData
+        # once, so the sizes follow the package layout (#176: 9 bytes more).
         self.mem_arch._DATA_DICTIONARY, expected_size = random.choice(
             [
                 [{}, 5],
-                [{"fc_hash": CacheData("fc_hash", 10, "func")}, 188],
-                [{"fc_hash2": CacheData("fc_hash2", False, None)}, 182],
+                [{"fc_hash": CacheData("fc_hash", 10, "func")}, 197],
+                [{"fc_hash2": CacheData("fc_hash2", False, None)}, 191],
             ]
         )
 

@@ -1,9 +1,11 @@
 import unittest
 from typing import Dict
 
-from execute_exp.entitites.CacheData import CacheData
-from execute_exp.services.memory_architecures.AbstractMemArch import AbstractMemArch
-from execute_exp.services.memory_architecures.OneDictOldDataOneDictNewDataMemArch import (
+from speedupy.execute_exp.entitites.CacheData import CacheData
+from speedupy.execute_exp.services.memory_architecures.AbstractMemArch import (
+    AbstractMemArch,
+)
+from speedupy.execute_exp.services.memory_architecures.OneDictOldDataOneDictNewDataMemArch import (
     OneDictOldDataOneDictNewDataMemArch,
 )
 from test_execute_exp.test_services.test_memory_architectures.AbstractTwoDictMemArchTest import (

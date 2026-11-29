@@ -5,12 +5,12 @@ from unittest.mock import patch
 
 from remove_paths import remove_paths
 
-import speedupy
-from constants import Constants
-from execute_exp.parser_params import EXEC_MODES, EXPERIMENTAL_EXEC_MODES
-from execute_exp.services.setup_mode import check_setup_mode
-from execute_exp.SpeeduPySettings import SpeeduPySettings
-from SingletonMeta import SingletonMeta
+import speedupy.speedupy as speedupy
+from speedupy.constants import Constants
+from speedupy.execute_exp.parser_params import EXEC_MODES, EXPERIMENTAL_EXEC_MODES
+from speedupy.execute_exp.services.setup_mode import check_setup_mode
+from speedupy.execute_exp.SpeeduPySettings import SpeeduPySettings
+from speedupy.SingletonMeta import SingletonMeta
 
 
 def record_setup_mode(exec_mode):
@@ -66,7 +66,7 @@ class TestSetupMode(unittest.TestCase):
         record_setup_mode("manual")
 
         with (
-            patch("execute_exp.services.setup_mode.os.path.exists") as exists,
+            patch("speedupy.execute_exp.services.setup_mode.os.path.exists") as exists,
             patch("builtins.open") as opened,
         ):
             for exec_mode in ("manual", "no-cache"):

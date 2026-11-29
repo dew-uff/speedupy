@@ -3,7 +3,7 @@ import unittest
 import numpy as np
 import pandas as pd
 
-from execute_exp.services.serializers.util import to_canonical
+from speedupy.execute_exp.services.serializers.util import to_canonical
 
 # The canonical form of np.array([2, 3]): a header and the buffer, as bytes.
 ARRAY_2_3 = {

@@ -2,21 +2,21 @@ import sys
 import unittest
 from unittest.mock import Mock, patch
 
-from execute_exp.services.Profiler import Profiler
-from speedupy import _execute_func_measuring_time, deterministic
+from speedupy.execute_exp.services.Profiler import Profiler
+from speedupy.speedupy import _execute_func_measuring_time, deterministic
 
 
 class TestSpeeduPy(unittest.TestCase):
     def setUp(self):
         self.fc_hash = "fc_hash"
 
-        self.patcher_DataAccess = patch("speedupy.DataAccess")
+        self.patcher_DataAccess = patch("speedupy.speedupy.DataAccess")
         self.dataAccess = self.patcher_DataAccess.start().return_value
         self.dataAccess.get_id = Mock(return_value=self.fc_hash)
         self.dataAccess.get_cache_entry = Mock(return_value=None)
         self.dataAccess.create_cache_entry = Mock(return_value=None)
 
-        self.patcher_Speedupy = patch("speedupy.SpeeduPy")
+        self.patcher_Speedupy = patch("speedupy.speedupy.SpeeduPy")
         self.speedupy = self.patcher_Speedupy.start().return_value
         self.speedupy.min_exec_time_to_memoize = 0
 

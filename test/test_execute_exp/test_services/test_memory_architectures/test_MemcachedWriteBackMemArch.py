@@ -6,9 +6,11 @@ from pymemcache.client.base import Client
 from pymemcache.serde import pickle_serde
 from test_helpers import random_str
 
-from execute_exp.entitites.CacheData import CacheData
-from execute_exp.services.memory_architecures.AbstractMemArch import AbstractMemArch
-from execute_exp.services.memory_architecures.MemcachedWriteBackMemArch import (
+from speedupy.execute_exp.entitites.CacheData import CacheData
+from speedupy.execute_exp.services.memory_architecures.AbstractMemArch import (
+    AbstractMemArch,
+)
+from speedupy.execute_exp.services.memory_architecures.MemcachedWriteBackMemArch import (
     MemcachedWriteBackMemArch,
 )
 from test_execute_exp.test_services.test_memory_architectures.AbstractMemArchTest import (
@@ -103,11 +105,13 @@ class TestMemcachedWriteBackMemArch(AbstractMemArchTest, unittest.TestCase):
 
     def test_get_new_cache_entries_size(self):
         persisted_data = {"func_call_hash": CacheData("func_call_hash", "test", "f")}
+        # The pickle holds the class path speedupy.execute_exp.entitites.CacheData
+        # once, so the sizes follow the package layout (#176: 9 bytes more).
         non_persisted_data, expected_size = random.choice(
             [
                 [{}, 5],
-                [{"fc_hash": CacheData("fc_hash", 10, "func")}, 196],
-                [{"fc_hash2": CacheData("fc_hash2", False, None)}, 191],
+                [{"fc_hash": CacheData("fc_hash", 10, "func")}, 205],
+                [{"fc_hash2": CacheData("fc_hash2", False, None)}, 200],
             ]
         )
         self.insert_data_on_cache_RAM(non_persisted_data, persisted_data)

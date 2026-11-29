@@ -1,6 +1,6 @@
 import unittest
 
-from setup_exp.entities.Script import Script
+from speedupy.setup_exp.entities.Script import Script
 
 
 class TestScriptDefaults(unittest.TestCase):
