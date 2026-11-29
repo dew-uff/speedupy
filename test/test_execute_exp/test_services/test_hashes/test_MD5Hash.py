@@ -3,7 +3,7 @@ import json
 import unittest
 from unittest.mock import Mock, patch
 
-from execute_exp.services.hashes.MD5Hash import MD5Hash
+from speedupy.execute_exp.services.hashes.MD5Hash import MD5Hash
 
 
 class TestMD5Hash(unittest.TestCase):

@@ -10,17 +10,17 @@ from unittest.mock import Mock, patch
 
 from remove_paths import remove_paths
 
-from execute_exp.services import factory
-from execute_exp.services.storages.FileSystemStorage import FileSystemStorage
-from setup_exp.services.environment_service import init_env
+from speedupy.execute_exp.services import factory
+from speedupy.execute_exp.services.storages.FileSystemStorage import FileSystemStorage
+from speedupy.setup_exp.services.environment_service import init_env
 
 # Database module -> (extra of the pip install, import roots of its driver).
 BACKENDS = {
-    "entities.MySQLDatabase": ("mysql", ("mysql",)),
-    "entities.MongoDatabase": ("mongo", ("pymongo", "gridfs")),
-    "entities.GridFSDatabase": ("mongo", ("pymongo", "gridfs")),
-    "entities.RedisDatabase": ("redis", ("redis",)),
-    "entities.MemcachedDatabase": ("memcached", ("pymemcache",)),
+    "speedupy.entities.MySQLDatabase": ("mysql", ("mysql",)),
+    "speedupy.entities.MongoDatabase": ("mongo", ("pymongo", "gridfs")),
+    "speedupy.entities.GridFSDatabase": ("mongo", ("pymongo", "gridfs")),
+    "speedupy.entities.RedisDatabase": ("redis", ("redis",)),
+    "speedupy.entities.MemcachedDatabase": ("memcached", ("pymemcache",)),
 }
 ALL_DRIVER_ROOTS = ("mysql", "pymongo", "gridfs", "redis", "pymemcache")
 

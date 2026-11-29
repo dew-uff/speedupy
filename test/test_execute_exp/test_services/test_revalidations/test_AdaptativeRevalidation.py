@@ -1,11 +1,11 @@
 import unittest
 from unittest.mock import Mock, patch
 
-from execute_exp.entitites.FunctionCallProv import FunctionCallProv
-from execute_exp.services.execution_modes.AbstractExecutionMode import (
+from speedupy.execute_exp.entitites.FunctionCallProv import FunctionCallProv
+from speedupy.execute_exp.services.execution_modes.AbstractExecutionMode import (
     AbstractExecutionMode,
 )
-from execute_exp.services.revalidations.AdaptativeRevalidation import (
+from speedupy.execute_exp.services.revalidations.AdaptativeRevalidation import (
     AdaptativeRevalidation,
 )
 
@@ -13,8 +13,8 @@ from execute_exp.services.revalidations.AdaptativeRevalidation import (
 class TestAdaptativeRevalidation(unittest.TestCase):
     def setUp(self):
         self.execution_mode = Mock(AbstractExecutionMode)
-        self.get_function_call_prov_entry_namespace = "execute_exp.services.revalidations.AbstractRevalidation.DataAccess.get_function_call_prov_entry"
-        self.create_or_update_function_call_prov_entry_namespace = "execute_exp.services.revalidations.AbstractRevalidation.DataAccess.create_or_update_function_call_prov_entry"
+        self.get_function_call_prov_entry_namespace = "speedupy.execute_exp.services.revalidations.AbstractRevalidation.DataAccess.get_function_call_prov_entry"
+        self.create_or_update_function_call_prov_entry_namespace = "speedupy.execute_exp.services.revalidations.AbstractRevalidation.DataAccess.create_or_update_function_call_prov_entry"
         self.fc_prov = FunctionCallProv("", {})
 
     def test_calculate_next_revalidation_when_adaptative_factor_is_0_and_function_acts_as_expected(

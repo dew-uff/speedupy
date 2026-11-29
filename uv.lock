@@ -1435,7 +1435,7 @@ wheels = [
 [[package]]
 name = "speedupy"
 version = "1.7.0"
-source = { virtual = "." }
+source = { editable = "." }
 dependencies = [
     { name = "cloudpickle" },
     { name = "mysql-connector-python" },

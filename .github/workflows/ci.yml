@@ -117,7 +117,7 @@ jobs:
     # number today. Raise it in the pull request that adds tests; lower it only
     # with the reason written in the pull request.
     env:
-      MIN_TESTS: 593
+      MIN_TESTS: 602
     strategy:
       fail-fast: false
       matrix:
@@ -187,7 +187,7 @@ jobs:
     # minus 2. Raise it in the pull request that adds tests; lower it only with
     # the reason written in the pull request.
     env:
-      MIN_TESTS: 788
+      MIN_TESTS: 797
     # The lowest and the highest supported Python: the drivers and the pins
     # differ between them.
     strategy:
@@ -240,7 +240,7 @@ jobs:
           path: compose.log
           if-no-files-found: ignore
 
-  # The native hashes on each platform of native/lib/ that `test-servers` does
+  # The native hashes on each platform of src/speedupy/native_lib/ that `test-servers` does
   # not run on: the hash tests against the binaries (issue #112).
   native-platforms:
     # min-tests: floor for passed + skipped + xfailed + xpassed. Raise it in the

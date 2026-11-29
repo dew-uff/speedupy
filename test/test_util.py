@@ -8,7 +8,7 @@ from hashlib import md5
 from remove_paths import remove_paths
 from xxhash import xxh64_intdigest, xxh128_hexdigest
 
-from util import check_python_version, save_json_file
+from speedupy.util import check_python_version, save_json_file
 
 
 class TestUtil(unittest.TestCase):

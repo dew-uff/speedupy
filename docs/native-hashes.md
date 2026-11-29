@@ -56,11 +56,12 @@ submodules has the binaries but not the sources.
 ## Layout
 
 ```
+src/speedupy/
+└── native_lib/<platform>/  # the binaries, versioned, inside the package (#176)
 native/
 ├── README.md               # the procedure to rebuild the binaries
 ├── NOTICE                  # the licenses of the two sources
 ├── manifest.json           # where each binary came from (written by the workflow)
-├── lib/<platform>/         # the binaries, versioned
 ├── src/                    # the C wrapper
 ├── museair/                # the MuseAir wrapper crate (Cargo.lock, pinned Rust)
 ├── vendor/                 # the two submodules
@@ -107,8 +108,8 @@ The manifest records, for each binary, its hash, size and sha256; for each
 platform, its wheel platform tag and the toolchain the build printed; for each
 hash, the original repository, the submodule commit and the wrapper (with its
 git blob id); and the workflow run and the commit the binaries were built
-from. A test checks that the files in `native/lib/` are exactly the ones the
-manifest lists, with the same sha256.
+from. A test checks that the files in `src/speedupy/native_lib/` are exactly
+the ones the manifest lists, with the same sha256.
 
 When MeowHash was removed (#156), its binaries and its entries in the manifest
 were deleted by hand, with no rebuild. The other binaries are the ones of the
@@ -116,14 +117,14 @@ run the manifest names, and the toolchain lines are what that run printed.
 
 ## Loading
 
-`execute_exp/services/hashes/native.py` picks the folder of `native/lib/` for
-the running interpreter, from `sys.platform` and `platform.machine()` (a
+`src/speedupy/execute_exp/services/hashes/native.py` picks the folder of
+`native_lib/`, next to the package's modules, for the running interpreter, from `sys.platform` and `platform.machine()` (a
 32-bit interpreter has none), and loads the library through `ctypes` the
 first time its hash is used. A platform without the library raises an
 `ImportError` that names the hash and the platform and says that `md5` and
 `xxhash` work everywhere; only that hash fails. The submodules
-are needed only to rebuild the binaries: a plain clone runs every hash and can
-change any Python code.
+are needed only to rebuild the binaries: an install from a plain clone runs
+every hash and can change any Python code.
 
 ## Validation
 
@@ -137,19 +138,21 @@ change any Python code.
   through the hash classes, in the `test` job (Linux x86_64) and in the
   `native-platforms` job (Windows x64, macOS x86_64 and arm64, Linux aarch64).
 - **Comparison with `speedupy-native` 0.1.0.** Once, during #112, a workflow
-  compared on each of the five platforms the binaries of `native/lib/` with
+  compared on each of the five platforms the binaries now in
+  `src/speedupy/native_lib/` (then `native/lib/`) with
   the published 0.1.0 wheels: the reference inputs and 20000 random inputs
   (every length up to 300 bytes, then up to 2 MiB) with random 64-bit seeds,
   for each hash. Every value was equal on every platform. The result is in the
   pull request of #112.
 
-## Packaging (designed here, built later)
+## Packaging
 
-`speedupy` is not installable yet (`package = false`, and about 180 absolute
-imports of top-level names such as `util` and `constants`); publishing it on
-PyPI is the last task of the retrofit plan. When it is published:
+`speedupy` is the package `src/speedupy/`, and the binaries are inside it, so
+an install (from a clone today, from PyPI later) finds them where `native.py`
+looks. Publishing on PyPI is Task 27 of the retrofit (#176); the wheels it
+will build are:
 
-- one wheel per folder of `native/lib/`, carrying that folder's binaries and
+- one wheel per folder of `native_lib/`, carrying that folder's binaries and
   tagged with the platform tag of the table above (and of the manifest);
 - one generic wheel (`py3-none-any`) with no binary, for any other platform;
 - pip picks the most specific wheel that fits the machine, so a user of a

@@ -2,9 +2,11 @@ import random
 import unittest
 from unittest.mock import Mock
 
-from execute_exp.entitites.CacheData import CacheData
-from execute_exp.services.retrieval_strategies.EagerRetrieval import EagerRetrieval
-from execute_exp.services.storages.Storage import Storage
+from speedupy.execute_exp.entitites.CacheData import CacheData
+from speedupy.execute_exp.services.retrieval_strategies.EagerRetrieval import (
+    EagerRetrieval,
+)
+from speedupy.execute_exp.services.storages.Storage import Storage
 
 
 class TestEagerRetrieval(unittest.TestCase):

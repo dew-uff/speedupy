@@ -6,7 +6,7 @@ from typing import Dict, List
 
 from remove_paths import remove_paths
 
-from setup_exp.services.ASTSearcherService import ASTSearcherService
+from speedupy.setup_exp.services.ASTSearcherService import ASTSearcherService
 
 
 class TestASTSearcherService(unittest.TestCase):

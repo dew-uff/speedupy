@@ -5,14 +5,16 @@ from typing import Dict
 import gridfs
 import pymongo
 
-from entities.GridFSDatabase import GridFSDatabase
-from entities.MongoDatabase import MongoDatabase
-from execute_exp.entitites.CacheData import CacheData
-from execute_exp.services.serializers.Serializer import Serializer
-from execute_exp.services.storages.GridFSStorage import GridFSStorage
-from execute_exp.services.storages.MongoStorage import MongoStorage
-from execute_exp.services.storages.MongoWithGridFSStorage import MongoWithGridFSStorage
-from execute_exp.services.storages.Storage import Storage
+from speedupy.entities.GridFSDatabase import GridFSDatabase
+from speedupy.entities.MongoDatabase import MongoDatabase
+from speedupy.execute_exp.entitites.CacheData import CacheData
+from speedupy.execute_exp.services.serializers.Serializer import Serializer
+from speedupy.execute_exp.services.storages.GridFSStorage import GridFSStorage
+from speedupy.execute_exp.services.storages.MongoStorage import MongoStorage
+from speedupy.execute_exp.services.storages.MongoWithGridFSStorage import (
+    MongoWithGridFSStorage,
+)
+from speedupy.execute_exp.services.storages.Storage import Storage
 from test_execute_exp.test_services.test_storages.AbstractStorageTest import (
     AbstractStorageTest,
 )

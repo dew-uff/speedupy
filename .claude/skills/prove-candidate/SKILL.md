@@ -32,11 +32,12 @@ each.
 
 ## Running an experiment
 
-In a new directory outside the checkout, with `<checkout>` its absolute path:
+In a new directory outside the checkout, with `<checkout>` its absolute path.
+The environment of the checkout has SpeeduPy installed (`uv sync`), so the
+directory holds only the script:
 
 ```bash
-ln -s <checkout> speedupy
-uv run --project <checkout> python speedupy/setup_exp/setup.py script.py
+uv run --project <checkout> speedupy-setup script.py
 uv run --project <checkout> python script.py --exec-mode no-cache
 uv run --project <checkout> python script.py -mt 0 -s file --profile
 ```
@@ -66,7 +67,7 @@ Read "Reproduction traps" there before building the scenario.
    - correctness: the suite and the end-to-end oracle;
    - the cache: whether keys or stored entries change;
    - every supported Python from wheels ("Python versions" in `AGENTS.md`), and
-     the platforms of `native/lib/` when native code is involved;
+     the platforms of `src/speedupy/native_lib/` when native code is involved;
    - license, advisories (the `security` job of CI), size and upkeep.
 3. **Measure the current code and the candidate** on the same machine and
    inputs, more than once, and report the spread. A difference within the

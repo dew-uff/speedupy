@@ -7,11 +7,11 @@ from pathlib import Path
 from typing import Dict
 from unittest.mock import Mock
 
-from constants import Constants
-from execute_exp.entitites.CacheData import CacheData
-from execute_exp.services.serializers.Serializer import Serializer
-from execute_exp.services.storages.FileSystemStorage import FileSystemStorage
-from execute_exp.services.storages.Storage import Storage
+from speedupy.constants import Constants
+from speedupy.execute_exp.entitites.CacheData import CacheData
+from speedupy.execute_exp.services.serializers.Serializer import Serializer
+from speedupy.execute_exp.services.storages.FileSystemStorage import FileSystemStorage
+from speedupy.execute_exp.services.storages.Storage import Storage
 from test_execute_exp.test_services.test_storages.AbstractStorageTest import (
     AbstractStorageTest,
 )

@@ -1,8 +1,8 @@
 import unittest
 from unittest.mock import Mock, patch
 
-from entities.RedisDatabase import RedisDatabase
-from SingletonMeta import SingletonMeta
+from speedupy.entities.RedisDatabase import RedisDatabase
+from speedupy.SingletonMeta import SingletonMeta
 
 
 class TestSetGroupOfKeyValuePairs(unittest.TestCase):
@@ -15,7 +15,7 @@ class TestSetGroupOfKeyValuePairs(unittest.TestCase):
         self.addCleanup(patcher.stop)
         SingletonMeta._instances.pop(RedisDatabase, None)
 
-    @patch("entities.RedisDatabase.redis.Redis")
+    @patch("speedupy.entities.RedisDatabase.redis.Redis")
     def test_set_group_of_key_value_pairs_when_data_requires_multiple_pipelines_to_be_saved(
         self, mock_redis
     ):

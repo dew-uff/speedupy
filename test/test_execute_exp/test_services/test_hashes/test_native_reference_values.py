@@ -1,14 +1,14 @@
 """The native hashes reproduce the values of the original libraries.
 
 Each value goes through the hash class, as SpeeduPy calls it, and the binary
-of the running platform (native/lib/). A platform without a library skips its
+of the running platform (src/speedupy/native_lib/). A platform without a library skips its
 tests (see ``native`` in test/conftest.py); anywhere else a wrong value fails.
 """
 
 import pytest
 
-from execute_exp.services.hashes.A5Hash import A5Hash
-from execute_exp.services.hashes.MuseairBFastHash import MuseairBFastHash
+from speedupy.execute_exp.services.hashes.A5Hash import A5Hash
+from speedupy.execute_exp.services.hashes.MuseairBFastHash import MuseairBFastHash
 from test_execute_exp.test_services.test_hashes.native_reference_values import (
     A5HASH,
     INPUTS,

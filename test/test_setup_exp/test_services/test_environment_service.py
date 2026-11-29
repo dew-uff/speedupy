@@ -12,9 +12,9 @@ from pymemcache.client.base import Client
 from pymemcache.serde import pickle_serde
 from remove_paths import remove_paths
 
-from entities.SQLiteDatabase import SQLiteDatabase
-from execute_exp.parser_params import STORAGE_OPTIONS
-from setup_exp.services.environment_service import _create_databases
+from speedupy.entities.SQLiteDatabase import SQLiteDatabase
+from speedupy.execute_exp.parser_params import STORAGE_OPTIONS
+from speedupy.setup_exp.services.environment_service import _create_databases
 
 
 class TestEnvironmentService(unittest.TestCase):

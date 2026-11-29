@@ -1,7 +1,7 @@
 import unittest
 from unittest.mock import Mock
 
-from execute_exp.services.hashes.A5Hash import A5Hash
+from speedupy.execute_exp.services.hashes.A5Hash import A5Hash
 
 
 class TestA5Hash(unittest.TestCase):

@@ -3,25 +3,28 @@ import hashlib
 import importlib
 import json
 import sys
+from pathlib import Path
 from unittest.mock import patch
 
 import pytest
 
-from execute_exp.services.factory import get_hash
-from execute_exp.services.hashes import native
-from execute_exp.services.hashes.MD5Hash import MD5Hash
-from execute_exp.services.hashes.XXHashHash import XXHashHash
+from speedupy.execute_exp.services.factory import get_hash
+from speedupy.execute_exp.services.hashes import native
+from speedupy.execute_exp.services.hashes.MD5Hash import MD5Hash
+from speedupy.execute_exp.services.hashes.XXHashHash import XXHashHash
 
 NATIVE_HASHES = [
-    ("execute_exp.services.hashes.A5Hash", "A5Hash", "a5hash"),
+    ("speedupy.execute_exp.services.hashes.A5Hash", "A5Hash", "a5hash"),
     (
-        "execute_exp.services.hashes.MuseairBFastHash",
+        "speedupy.execute_exp.services.hashes.MuseairBFastHash",
         "MuseairBFastHash",
         "museair",
     ),
 ]
 
-MANIFEST = native.LIBRARY_ROOT.parent / "manifest.json"
+# The manifest stays in the checkout, with the sources and the build; the
+# binaries it describes are in the package (native.LIBRARY_ROOT).
+MANIFEST = Path(__file__).resolve().parents[3] / "native" / "manifest.json"
 
 
 @pytest.fixture(autouse=True)
@@ -41,7 +44,7 @@ def no_native_libraries():
 
 @pytest.fixture
 def settings():
-    with patch("execute_exp.services.factory.SpeeduPySettings") as settings:
+    with patch("speedupy.execute_exp.services.factory.SpeeduPySettings") as settings:
         settings().serializer = ["pickle"]
         yield settings()
 

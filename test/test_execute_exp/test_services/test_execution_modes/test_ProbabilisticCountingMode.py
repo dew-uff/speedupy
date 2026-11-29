@@ -1,13 +1,15 @@
 import random
 import unittest
 
-from execute_exp.entitites.FunctionCallProv import FunctionCallProv
-from execute_exp.entitites.Metadata import Metadata
-from execute_exp.services.execution_modes.ProbabilisticCountingMode import (
+from speedupy.execute_exp.entitites.FunctionCallProv import FunctionCallProv
+from speedupy.execute_exp.entitites.Metadata import Metadata
+from speedupy.execute_exp.services.execution_modes.ProbabilisticCountingMode import (
     ProbabilisticCountingMode,
 )
-from execute_exp.services.serializers.CloudpickleSerializer import CloudpickleSerializer
-from execute_exp.services.serializers.PickleSerializer import PickleSerializer
+from speedupy.execute_exp.services.serializers.CloudpickleSerializer import (
+    CloudpickleSerializer,
+)
+from speedupy.execute_exp.services.serializers.PickleSerializer import PickleSerializer
 
 
 class TestProbabilisticCountingMode(unittest.TestCase):
@@ -17,7 +19,7 @@ class TestProbabilisticCountingMode(unittest.TestCase):
         self.fc_prov = FunctionCallProv(
             None, None, None, None, None, None, None, None, None, None, None, None, None
         )
-        self.get_function_call_prov_entry_namespace = "execute_exp.services.execution_modes.ProbabilisticCountingMode.DataAccess.get_function_call_prov_entry"
+        self.get_function_call_prov_entry_namespace = "speedupy.execute_exp.services.execution_modes.ProbabilisticCountingMode.DataAccess.get_function_call_prov_entry"
 
     def test_get_func_call_cache_with_different_output_types(self):
         self.fc_prov.mode_output = 12

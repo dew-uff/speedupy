@@ -1,11 +1,11 @@
 import unittest
 from typing import Dict
 
-from entities.MySQLDatabase import MySQLDatabase
-from execute_exp.entitites.CacheData import CacheData
-from execute_exp.services.serializers.Serializer import Serializer
-from execute_exp.services.storages.MySQLStorage import MySQLStorage
-from execute_exp.services.storages.Storage import Storage
+from speedupy.entities.MySQLDatabase import MySQLDatabase
+from speedupy.execute_exp.entitites.CacheData import CacheData
+from speedupy.execute_exp.services.serializers.Serializer import Serializer
+from speedupy.execute_exp.services.storages.MySQLStorage import MySQLStorage
+from speedupy.execute_exp.services.storages.Storage import Storage
 from test_execute_exp.test_services.test_storages.AbstractStorageTest import (
     AbstractStorageTest,
 )

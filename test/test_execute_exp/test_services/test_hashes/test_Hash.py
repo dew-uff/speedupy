@@ -3,9 +3,9 @@ import os
 import unittest
 from unittest.mock import Mock, call
 
-from execute_exp.services.hashes.Hash import Hash
-from execute_exp.services.hashes.XXHashHash import XXHashHash
-from execute_exp.services.serializers.PickleSerializer import PickleSerializer
+from speedupy.execute_exp.services.hashes.Hash import Hash
+from speedupy.execute_exp.services.hashes.XXHashHash import XXHashHash
+from speedupy.execute_exp.services.serializers.PickleSerializer import PickleSerializer
 
 
 class TestHash(unittest.TestCase):

@@ -3,7 +3,7 @@
 Produced by the original liba5hash.so and libmuseair.so, built on Linux x86_64
 from the commits pinned in native/NOTICE, and published as the
 test vectors of the speedupy-native 0.1.0 package (tests/test_vectors.py).
-Every binary of native/lib/ must reproduce them on its own platform: the hash
+Every binary of src/speedupy/native_lib/ must reproduce them on its own platform: the hash
 tests check them through the hash classes, and native/check.py checks them
 right after the build. They change only when a submodule moves
 (native/README.md, "Moving a submodule").

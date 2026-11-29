@@ -8,6 +8,8 @@ description: Adds a storage, a hash or a memory architecture to SpeeduPy end to 
 A backend is a new value of `--storage`, `--hash` or `--mem-arch`. The names of
 these options are repeated in the code and in the tests, and several omissions
 fail silently. Follow the common steps, then the section of the kind you add.
+The path of a module is relative to `src/speedupy/`, the package; a path that
+starts with `test/`, `.github/` or `native/` is relative to the root.
 
 ## Before writing code
 
@@ -36,7 +38,7 @@ fail silently. Follow the common steps, then the section of the kind you add.
 8. **Check the help** shows the name:
 
    ```bash
-   uv run python -c "from execute_exp.parser_params import get_params; get_params()" --help
+   uv run python -c "from speedupy.execute_exp.parser_params import get_params; get_params()" --help
    ```
 
 ## Storage

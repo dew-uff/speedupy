@@ -89,7 +89,10 @@ uv sync --locked
 ```
 
 `--locked` installs exactly what `uv.lock` says, and fails when the lock and
-`pyproject.toml` disagree.
+`pyproject.toml` disagree. It also installs SpeeduPy itself (`src/speedupy/`)
+in editable mode, with the command `speedupy-setup`: the tests import the
+package from `.venv`, and an edit under `src/speedupy/` is seen without
+reinstalling.
 
 ## Running locally
 

@@ -4,7 +4,7 @@ from unittest.mock import Mock
 
 import xxhash
 
-from execute_exp.services.hashes.XXHashHash import XXHashHash
+from speedupy.execute_exp.services.hashes.XXHashHash import XXHashHash
 
 
 class TestXXHashHash(unittest.TestCase):

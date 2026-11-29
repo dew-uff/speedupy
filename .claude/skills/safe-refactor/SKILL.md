@@ -81,11 +81,14 @@ list of step 1.
 - **A storage or Memcached:** "With servers" in `CONTRIBUTING.md`.
 - **Hashes, serializers or storage layout:** a cache written by the old code
   must still hit with the new one. Add the old commit as a worktree outside the
-  checkout (`git worktree add <old> <commit>`). Build an experiment as
-  `prove-candidate` does, with `speedupy` linked to `<old>`, and run it cached
-  with `-s <storage>`. Point the link at the new code
-  (`ln -sfn <checkout> speedupy`) and run it again with `--profile`: every call
-  is a hit. As the control, empty the cache and see the hits drop. Then
-  `git worktree remove <old>`.
+  checkout (`git worktree add <old> <commit>`) and run `uv sync` there. Build
+  an experiment as `prove-candidate` does, with `uv run --project <old>`, and
+  run it cached with `-s <storage>`. Run it again with
+  `uv run --project <checkout>` and `--profile`: every call is a hit. As the
+  control, empty the cache and see the hits drop. Then
+  `git worktree remove <old>`. A commit from before #176, when SpeeduPy was not
+  a package, runs the old way: link `speedupy` to `<old>` in the experiment and
+  run `python speedupy/setup_exp/setup.py`; remove the link before running the
+  new code, or it hides the installed package.
 - **A blind spot:** run it by hand and put the command and its output in the
   pull request.

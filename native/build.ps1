@@ -1,4 +1,5 @@
-# Builds the native hash libraries of Windows x64 into native/lib/windows-amd64/.
+# Builds the native hash libraries of Windows x64 into
+# src/speedupy/native_lib/windows-amd64/, inside the package.
 # Linux and macOS are native/build.sh. The workflow
 # .github/workflows/native.yml runs this; native/README.md says how and when.
 #
@@ -15,7 +16,7 @@ $ErrorActionPreference = "Stop"
 $PSNativeCommandUseErrorActionPreference = $true
 
 $here = $PSScriptRoot
-$out = Join-Path $here "lib\windows-amd64"
+$out = Join-Path $here "..\src\speedupy\native_lib\windows-amd64"
 $obj = Join-Path ([System.IO.Path]::GetTempPath()) "speedupy-native-obj"
 
 foreach ($submodule in "a5hash", "museair") {

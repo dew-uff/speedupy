@@ -3,7 +3,7 @@ from unittest.mock import Mock
 
 from mysql.connector import Error
 
-from entities.MySQLDatabase import MySQLDatabase
+from speedupy.entities.MySQLDatabase import MySQLDatabase
 
 
 class TestExecuteManyWithoutOutput(unittest.TestCase):
