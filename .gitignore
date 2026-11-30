@@ -8,6 +8,8 @@ examples/
 .coverage*
 coverage.xml
 htmlcov/
+# The wheels of .github/scripts/build-wheels.py dist.
+dist/
 # The native binaries are versioned (native/README.md); the build leftovers are not.
 !src/speedupy/native_lib/**/*.so
 native/build/

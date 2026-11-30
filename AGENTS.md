@@ -96,14 +96,20 @@ A change is done when all of these hold:
   pull request needs" and "Running locally" in `CONTRIBUTING.md` say. The lint
   rules are `[tool.ruff.lint]` in `pyproject.toml`, with no ignore left.
 - CI is green at the tip of the branch. `ci-ok` is the one job that says so; it
-  fails when `checks`, `security`, `test`, `test-servers` or `native-platforms`
-  failed or was cancelled. A job added to the workflow joins the `needs` of
-  `ci-ok`.
+  fails when `checks`, `security`, `test`, `test-servers`, `native-platforms`
+  or `wheels` failed or was cancelled. A job added to the workflow joins the
+  `needs` of `ci-ok`.
 
 The `test` job runs on Linux, Windows and macOS with no server, so the server
 tests stay deselected there. The `test-servers` job, on Linux only, starts the
 containers of `compose.yaml` and runs them. The `native-platforms` job runs the
-hash tests on Windows x64, macOS x86_64 and arm64, and Linux aarch64.
+hash tests on Windows x64, macOS x86_64 and arm64, and Linux aarch64. The
+`wheels` job builds the six wheels (`.github/scripts/build-wheels.py`) on each
+of the five platforms, installs the one pip picks in a fresh environment and
+checks it from outside the checkout (`.github/scripts/check-wheel.py`); on
+Linux it also checks the manylinux tag with `auditwheel`, and a sixth leg
+installs the generic wheel in an Alpine container. `docs/native-hashes.md`,
+"Packaging", says what goes in each wheel.
 
 **Security checks.** CodeQL default setup, configured on GitHub and not in
 `ci.yml`, analyzes `main` and the pull requests (`python`, `c-cpp`, `rust`,
@@ -190,7 +196,10 @@ it by running.
   in `native/manifest.json`, at the root. The
   binaries are versioned for Linux x86_64 and aarch64, Windows x64 and macOS
   x86_64 and arm64. A platform without the library raises an `ImportError` that names the hash and the platform, and only that
-  hash fails. Never compile a binary on your machine and commit it: only the
+  hash fails; so does an installation without binaries, the generic wheel
+  (`load_native_library` checks the file; `is_available` reads only the table
+  of platforms, so that in a checkout a missing binary fails a test instead of
+  skipping it). Never compile a binary on your machine and commit it: only the
   workflow `native.yml` builds them, and `native/README.md` is the procedure,
   with a section for agents. A request to "update the native libraries" is
   ambiguous: ask whether it means rebuilding at the same commits or moving a

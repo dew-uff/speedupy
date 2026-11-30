@@ -162,6 +162,30 @@ def test_a_platform_outside_the_five_names_the_hash_and_the_platform():
     cdll.assert_not_called()
 
 
+@pytest.mark.parametrize("library", ["a5hash", "museair"])
+def test_an_installation_without_binaries_names_the_hash_and_the_platform(
+    tmp_path, library
+):
+    # The generic wheel (py3-none-any) carries no native_lib/: pip installs it
+    # where no platform wheel fits, such as Linux with musl, which still reads
+    # as linux-x86_64 here.
+    a, b, c = _on("linux", "x86_64")
+    with (
+        a,
+        b,
+        c,
+        patch.object(native, "LIBRARY_ROOT", tmp_path / "native_lib"),
+        patch.object(ctypes, "CDLL") as cdll,
+    ):
+        with pytest.raises(ImportError) as error:
+            native.load_native_library(library, library)
+    cdll.assert_not_called()
+    message = str(error.value)
+    assert f"The hash {library} is not available on linux-x86_64" in message
+    assert "this installation of SpeeduPy has no native binaries" in message
+    assert "md5 and xxhash work on every platform" in message
+
+
 def test_the_manifest_lists_the_five_platforms_and_their_libraries():
     manifest = json.loads(MANIFEST.read_text())
     assert set(manifest["platforms"]) == set(native.PLATFORM_LIBRARIES)

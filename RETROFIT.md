@@ -1096,13 +1096,16 @@ requests). The task stays pending.
 - **PR 1, package layout (#177):** the code moves under `src/speedupy/` and
   the binaries to `src/speedupy/native_lib/`; `package = true`; setup injects
   no `sys.path` line.
-- **PR 2, extras and citation:** the server drivers become the extras of D7
-  (`mysql`, `mongo`, `redis`, `memcached`, `all`), installed in `.venv` by the
-  group `drivers`; `CITATION.cff` with the four authors; the README line
+- **PR 2, extras and citation (#178):** the server drivers become the extras
+  of D7 (`mysql`, `mongo`, `redis`, `memcached`, `all`), installed in `.venv`
+  by the group `drivers`; `CITATION.cff` with the four authors; the README line
   `pip install "speedupy[all]==X.Y.Z"`; `requirements.txt` and
-  `check-pins.py` removed.
-- **Left:** PR 3 (one wheel per platform, tested in CI), PR 4 (the release
-  workflow and "Releasing" in `AGENTS.md`).
+  `check-pins.py` removed. The default install could not run a cached script
+  until #179 (#180).
+- **PR 3, the wheels:** `.github/scripts/build-wheels.py` builds the generic
+  wheel and one per platform, with `native/NOTICE`; the `wheels` job installs
+  them on the five platforms and on Alpine, with `auditwheel` on Linux.
+- **Left:** PR 4 (the release workflow and "Releasing" in `AGENTS.md`).
 
 ### Task 28 — Close the retrofit
 

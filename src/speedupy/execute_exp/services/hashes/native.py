@@ -68,7 +68,12 @@ def library_filename(library, system=None):
 
 
 def is_available(library):
-    """Whether native_lib/ has ``library`` for the running platform."""
+    """Whether SpeeduPy builds ``library`` for the running platform.
+
+    This reads the table above, not the disk: in a checkout, a binary that is
+    missing on one of the five platforms is a failure, never a skip
+    (test/conftest.py). ``load_native_library`` checks the file.
+    """
     return library in PLATFORM_LIBRARIES.get(platform_folder(), ())
 
 
@@ -88,6 +93,14 @@ def load_native_library(library: str, hash_name: str) -> ctypes.CDLL:
             "and xxhash work on every platform."
         )
     path = LIBRARY_ROOT / folder / library_filename(library)
+    if not path.is_file():
+        # The generic wheel (py3-none-any) carries no binary: pip installs it
+        # where no platform wheel fits, Linux with musl for one.
+        raise ImportError(
+            f"The hash {hash_name} is not available on {platform_name()}: "
+            "this installation of SpeeduPy has no native binaries for it. The "
+            "hashes md5 and xxhash work on every platform."
+        )
     try:
         return ctypes.CDLL(str(path))
     except OSError as e:

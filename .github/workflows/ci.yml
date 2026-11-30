@@ -111,7 +111,7 @@ jobs:
     # number today. Raise it in the pull request that adds tests; lower it only
     # with the reason written in the pull request.
     env:
-      MIN_TESTS: 601
+      MIN_TESTS: 620
     strategy:
       fail-fast: false
       matrix:
@@ -181,7 +181,7 @@ jobs:
     # minus 2. Raise it in the pull request that adds tests; lower it only with
     # the reason written in the pull request.
     env:
-      MIN_TESTS: 796
+      MIN_TESTS: 815
     # The lowest and the highest supported Python: the drivers and the pins
     # differ between them.
     strategy:
@@ -241,7 +241,7 @@ jobs:
     # pull request that adds hash tests; lower it only with the reason written
     # in the pull request.
     env:
-      MIN_TESTS: 124
+      MIN_TESTS: 126
     strategy:
       fail-fast: false
       matrix:
@@ -274,16 +274,100 @@ jobs:
             "${{ matrix.runner }}, 3.11, native hashes" \
             "uv run pytest test/test_execute_exp/test_services/test_hashes test/test_execute_exp/test_services/test_native_loading.py"
 
+  # The wheels (#176): each leg builds the six with .github/scripts/build-wheels.py,
+  # lets pip pick one among them in a fresh environment, and checks the
+  # installed package with .github/scripts/check-wheel.py, from outside the
+  # checkout: the wheel's tag, the four hashes (the two portable ones only, and
+  # the error that names the platform, in the generic wheel), and setup with a
+  # cached run. The Linux legs also check, with auditwheel, that the binaries
+  # meet the manylinux tag the wheel declares. The generic wheel runs in an
+  # Alpine container: musl, a platform outside the five, where pip can install
+  # no manylinux wheel.
+  wheels:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: ubuntu-latest, folder: linux-x86_64, auditwheel: "*-manylinux_*_x86_64.whl" }
+          - { runner: ubuntu-24.04-arm, folder: linux-aarch64, auditwheel: "*-manylinux_*_aarch64.whl" }
+          - { runner: windows-latest, folder: windows-amd64 }
+          - { runner: macos-15-intel, folder: macos-x86_64 }
+          - { runner: macos-latest, folder: macos-arm64 }
+          - { runner: ubuntu-latest, folder: generic, alpine: "python:3.11-alpine" }
+    runs-on: ${{ matrix.runner }}
+    env:
+      REFERENCE: test/test_execute_exp/test_services/test_hashes/native_reference_values.py
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install uv and Python 3.11
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          python-version: "3.11"
+          enable-cache: true
+
+      - name: Build the six wheels
+        run: uv run --no-project python .github/scripts/build-wheels.py dist
+
+      - name: Upload the wheels
+        if: ${{ matrix.folder == 'linux-x86_64' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: wheels
+          path: dist/*.whl
+          if-no-files-found: error
+
+      # auditwheel reports the most compatible tag the binaries allow; the
+      # declared tag must need a glibc at least as new.
+      - name: Check the manylinux tag (auditwheel)
+        if: ${{ matrix.auditwheel }}
+        run: |
+          set -o pipefail
+          wheel=$(ls dist/${{ matrix.auditwheel }})
+          uvx auditwheel@6.8.2 show "$wheel" | tee "$RUNNER_TEMP/auditwheel.txt"
+          uv run --no-project python .github/scripts/check-manylinux.py \
+            "$wheel" "$RUNNER_TEMP/auditwheel.txt"
+
+      - name: Install the wheel pip picks, and check it
+        if: ${{ !matrix.alpine }}
+        run: |
+          uv venv --seed --python 3.11 "$RUNNER_TEMP/venv"
+          if [ "$RUNNER_OS" = Windows ]; then
+            py="$RUNNER_TEMP/venv/Scripts/python.exe"
+          else
+            py="$RUNNER_TEMP/venv/bin/python"
+          fi
+          # Only the local wheels for speedupy itself, then its dependencies.
+          "$py" -m pip install --no-index --no-deps --find-links dist speedupy
+          "$py" -m pip install --find-links dist speedupy
+          cd "$RUNNER_TEMP"
+          "$py" -I "$GITHUB_WORKSPACE/.github/scripts/check-wheel.py" \
+            "${{ matrix.folder }}" "$GITHUB_WORKSPACE/native/manifest.json" \
+            "$GITHUB_WORKSPACE/$REFERENCE"
+
+      - name: Install the generic wheel in ${{ matrix.alpine }}, and check it
+        if: ${{ matrix.alpine }}
+        run: |
+          docker run --rm -v "$PWD:/w" -w /w -e REFERENCE "${{ matrix.alpine }}" sh -euc '
+            python -m venv /tmp/venv
+            /tmp/venv/bin/python -m pip install --no-index --no-deps --find-links dist speedupy
+            /tmp/venv/bin/python -m pip install --find-links dist speedupy
+            cd /tmp
+            /tmp/venv/bin/python -I /w/.github/scripts/check-wheel.py \
+              generic /w/native/manifest.json "/w/$REFERENCE"
+          '
+
   # The one check that the ruleset of `main` requires (Task 7). It fails when
   # any job failed or was cancelled, so adding a job to `needs` is all it takes
   # to make that job blocking.
   ci-ok:
     if: always()
-    needs: [checks, security, test, test-servers, native-platforms]
+    needs: [checks, security, test, test-servers, native-platforms, wheels]
     runs-on: ubuntu-latest
     steps:
       - name: All required jobs passed
         if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
         run: |
-          echo "::error::checks=${{ needs.checks.result }} security=${{ needs.security.result }} test=${{ needs.test.result }} test-servers=${{ needs.test-servers.result }} native-platforms=${{ needs.native-platforms.result }}"
+          echo "::error::checks=${{ needs.checks.result }} security=${{ needs.security.result }} test=${{ needs.test.result }} test-servers=${{ needs.test-servers.result }} native-platforms=${{ needs.native-platforms.result }} wheels=${{ needs.wheels.result }}"
           exit 1
