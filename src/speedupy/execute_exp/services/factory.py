@@ -19,12 +19,8 @@ from speedupy.execute_exp.SpeeduPySettings import SpeeduPySettings
 
 
 def init_mem_arch() -> AbstractMemArch:
-    from speedupy.execute_exp.services.memory_architecures.MemcachedWriteBackMemArch import (
-        MemcachedWriteBackMemArch,
-    )
-    from speedupy.execute_exp.services.memory_architecures.MemcachedWriteThroughMemArch import (
-        MemcachedWriteThroughMemArch,
-    )
+    # The Memcached architectures are imported in their own branches below: they
+    # need pymemcache, an extra (D7, #179).
     from speedupy.execute_exp.services.memory_architecures.OneDictAllDataOneDictNewDataMemArch import (
         OneDictAllDataOneDictNewDataMemArch,
     )
@@ -49,8 +45,16 @@ def init_mem_arch() -> AbstractMemArch:
     elif SpeeduPySettings().mem_arch == ["2-dict-fast"]:
         return OneDictAllDataOneDictNewDataMemArch(retrieval_strategy, use_threads)
     elif SpeeduPySettings().mem_arch == ["memcached-wt"]:
+        from speedupy.execute_exp.services.memory_architecures.MemcachedWriteThroughMemArch import (
+            MemcachedWriteThroughMemArch,
+        )
+
         return MemcachedWriteThroughMemArch(retrieval_strategy, use_threads)
     elif SpeeduPySettings().mem_arch == ["memcached-wb"]:
+        from speedupy.execute_exp.services.memory_architecures.MemcachedWriteBackMemArch import (
+            MemcachedWriteBackMemArch,
+        )
+
         return MemcachedWriteBackMemArch(retrieval_strategy, use_threads)
 
 

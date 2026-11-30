@@ -28,6 +28,15 @@ BACKENDS = {
     "speedupy.entities.MemcachedDatabase": ("memcached", ("pymemcache",)),
 }
 ALL_DRIVER_ROOTS = ("mysql", "pymongo", "gridfs", "redis", "pymemcache")
+# The memory architectures that need Memcached, and the module they share.
+MEMCACHED_ARCHITECTURES = [
+    f"speedupy.execute_exp.services.memory_architecures.{name}"
+    for name in (
+        "AbstractMemcachedArch",
+        "MemcachedWriteBackMemArch",
+        "MemcachedWriteThroughMemArch",
+    )
+]
 
 PYPROJECT = Path(__file__).resolve().parents[2] / "pyproject.toml"
 
@@ -163,6 +172,34 @@ class TestNoDriverNeededForTheDefaultInstall(unittest.TestCase):
 
         for module_name in BACKENDS:
             self.assertNotIn(module_name, sys.modules)
+
+    def test_execution_builds_each_memory_architecture_that_needs_no_server(self):
+        # #179: init_mem_arch() imported the Memcached architectures, and with
+        # them pymemcache, whatever --mem-arch was. They are forgotten too: an
+        # earlier test may have imported them with the driver present.
+        init_env("file")
+        expected = {
+            "0-dict": "ZeroDictMemArch",
+            "1-dict": "OneDictMemArch",
+            "2-dict": "OneDictOldDataOneDictNewDataMemArch",
+            "2-dict-fast": "OneDictAllDataOneDictNewDataMemArch",
+        }
+        for mem_arch, class_name in expected.items():
+            with self.subTest(mem_arch=mem_arch):
+                settings = Mock(
+                    mem_arch=[mem_arch],
+                    retrieval_strategy=["lazy"],
+                    retrieval_exec_mode=["sequential"],
+                    storage=["file"],
+                    serializer=["pickle"],
+                )
+                with (
+                    drivers_hidden((), forget=MEMCACHED_ARCHITECTURES),
+                    patch.object(factory, "SpeeduPySettings", return_value=settings),
+                ):
+                    mem_arch_object = factory.init_mem_arch()
+
+                self.assertEqual(type(mem_arch_object).__name__, class_name)
 
     def test_execution_builds_the_file_storage(self):
         settings = Mock(storage=["file"], serializer=["pickle"])
