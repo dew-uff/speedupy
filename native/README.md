@@ -92,7 +92,8 @@ no compiler.
    (`Issue(#N): Rebuild the native binaries` and the run's address). This
    commit does not start the workflow again. The `native-platforms` job of CI
    runs the hash tests on Windows, macOS and Linux arm64 with the committed
-   binaries.
+   binaries, and the `wheels` job builds the wheels from them (see "In the
+   wheels" below).
 8. **Pull request** as usual. Say why the binaries were rebuilt; when a
    submodule moved, give the old and the new value of one reference input.
 
@@ -101,6 +102,18 @@ no compiler.
 are the test of a rebuild: they pass before it and must pass after it. A
 rebuild at the same commits adds no test; a change of behaviour in a wrapper
 comes with one, as any production change does (`AGENTS.md`).
+
+**In the wheels.** `.github/scripts/build-wheels.py` puts each folder of
+`src/speedupy/native_lib/` in the wheel of its platform, with `native/NOTICE`
+beside the binaries, under the platform tag the manifest gives the folder
+(`PLATFORM_TAGS` in `native/manifest.py`); the generic wheel carries none
+(`docs/native-hashes.md`, "Packaging"). It refuses a binary whose sha256 is
+not the manifest's. On the two Linux platforms, the `wheels` job of CI checks
+with `auditwheel show` that the binaries need no newer glibc than the tag
+declares (`manylinux_2_28`). A newer toolchain or `manylinux` image can raise
+that need: then the check fails, and the tag in `native/manifest.py` changes
+in the same pull request, with the reason. A new platform needs its tag there
+and a leg in the `wheels` job.
 
 ## Moving a submodule
 

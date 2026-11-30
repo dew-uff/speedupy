@@ -33,9 +33,16 @@ all = ["speedupy[mysql,mongo,redis,memcached]"]
 speedupy-setup = "speedupy.setup_exp.setup:main"
 
 [build-system]
-# uv's own backend: the package is src/speedupy/, binaries included (#176).
+# uv's own backend: the package is src/speedupy/ (#176).
 requires = ["uv_build>=0.13.6,<0.14"]
 build-backend = "uv_build"
+
+[tool.uv.build-backend]
+# `uv build` makes the generic wheel (py3-none-any), with no native binary.
+# .github/scripts/build-wheels.py derives one wheel per platform from it, with
+# that platform's binaries. The editable install of `uv sync` points at src/
+# and still finds every binary there.
+wheel-exclude = ["native_lib"]
 
 [tool.uv]
 # The project is installed (editable) in .venv: the tests import the package,
@@ -48,6 +55,9 @@ default-groups = ["dev", "drivers"]
 dev = [
     "pandas>=2.2,<2.4; python_version < '3.15'",
     "pandas>=3.0.6,<3.2; python_version >= '3.15'",
+    # Parses requirements and wheel tags in the tests (test_missing_drivers.py,
+    # test_build_wheels.py); it came only through pytest before.
+    "packaging",
     "pytest",
     "pytest-cov",
     "pytest-randomly",

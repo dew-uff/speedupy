@@ -148,16 +148,40 @@ every hash and can change any Python code.
 ## Packaging
 
 `speedupy` is the package `src/speedupy/`, and the binaries are inside it, so
-an install (from a clone today, from PyPI later) finds them where `native.py`
-looks. Publishing on PyPI is Task 27 of the retrofit (#176); the wheels it
-will build are:
+an install from a clone finds them where `native.py` looks. Publishing on PyPI
+is Task 27 of the retrofit (#176). `.github/scripts/build-wheels.py <out-dir>`
+builds six wheels:
 
-- one wheel per folder of `native_lib/`, carrying that folder's binaries and
-  tagged with the platform tag of the table above (and of the manifest);
-- one generic wheel (`py3-none-any`) with no binary, for any other platform;
-- pip picks the most specific wheel that fits the machine, so a user of a
-  platform outside the five gets the generic wheel and the two portable
-  hashes.
+- **the generic wheel**, `py3-none-any`, with no binary: `uv build --wheel`
+  makes it, since `[tool.uv.build-backend] wheel-exclude` in `pyproject.toml`
+  leaves `native_lib/` out;
+- **one wheel per platform of the manifest**, rewritten from the generic one:
+  it adds that folder's binaries, each checked against the manifest's sha256,
+  with `native/NOTICE` beside them in `speedupy/native_lib/<folder>/`; it
+  declares `Root-Is-Purelib: false` and `Tag: py3-none-<platform_tag>`, the
+  tag of the table above; it writes `RECORD` again and is named for the tag.
+  Every other file is the generic wheel's, byte for byte, so the same inputs
+  give the same six wheels.
+
+Every wheel carries the MIT `LICENSE` in `.dist-info/licenses/`. The tags are
+`py3-none-*`: the binaries are loaded through `ctypes`, not as Python
+extensions, so one wheel serves every supported Python.
+
+pip picks the most specific wheel that fits the machine. On a platform outside
+the five, Linux with musl for one, it installs the generic wheel: `md5` and
+`xxhash` work there, and `a5hash` and `museair` fail with an `ImportError`
+that names the platform and says that this installation has no native
+binaries.
+
+The `wheels` job of CI holds this. On each of the five platforms it builds the
+six wheels, lets pip pick one in a fresh environment, and runs
+`.github/scripts/check-wheel.py` from outside the checkout: the installed tag,
+the four hashes against the reference values, and setup with a cached run. On
+the two Linux platforms, `auditwheel show` must report a manylinux tag no
+newer than the declared one (`.github/scripts/check-manylinux.py`), which is
+what makes the `manylinux_2_28` tags true. A sixth leg installs the wheels in
+an Alpine container, where pip takes the generic one and only the two portable
+hashes work.
 
 ## Limits
 
