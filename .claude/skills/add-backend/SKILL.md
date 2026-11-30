@@ -89,9 +89,11 @@ No test fails when the last three are forgotten.
 - `compose.yaml`: a service with `profiles: ["<name>", "all"]`, a pinned image,
   ports bound to `127.0.0.1` (and `[::1]` when the code uses `localhost`),
   nothing persisted, and a health check.
-- The driver: its pin in `pyproject.toml` and in `requirements.txt` (CI compares
-  them), then `uv lock`. Add the server to `Dockerfile` and
-  `speedupy_dev_env.sh`.
+- The driver: a new extra in `[project.optional-dependencies]` of
+  `pyproject.toml`, with its pin, named in `all` too, and the module and extra
+  in `BACKENDS` of `test/test_entities/test_missing_drivers.py`, whose
+  `TestExtras` compares the two; then `uv lock`. Add the server to `Dockerfile`
+  and `speedupy_dev_env.sh`.
 - `test/conftest.py`: the server in `SERVERS`, the new test files in
   `MARKER_MAP`. A new server also needs its marker in `pyproject.toml`.
 - Tests that list the servers: `BACKENDS` and `ALL_DRIVER_ROOTS` in

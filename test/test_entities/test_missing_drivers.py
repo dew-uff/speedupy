@@ -3,11 +3,16 @@ and nothing else needs it (D7: the server backends are optional extras)."""
 
 import contextlib
 import importlib
+import importlib.metadata
 import os
 import sys
+import tomllib
 import unittest
+from pathlib import Path
 from unittest.mock import Mock, patch
 
+from packaging.requirements import Requirement
+from packaging.utils import canonicalize_name
 from remove_paths import remove_paths
 
 from speedupy.execute_exp.services import factory
@@ -23,6 +28,8 @@ BACKENDS = {
     "speedupy.entities.MemcachedDatabase": ("memcached", ("pymemcache",)),
 }
 ALL_DRIVER_ROOTS = ("mysql", "pymongo", "gridfs", "redis", "pymemcache")
+
+PYPROJECT = Path(__file__).resolve().parents[2] / "pyproject.toml"
 
 
 _ABSENT = object()
@@ -91,6 +98,47 @@ class TestMissingDrivers(unittest.TestCase):
                 self.import_without(module_name, roots)
 
         self.assertEqual({name: sys.modules.get(name) for name in BACKENDS}, before)
+
+
+def _distributions_of(roots):
+    """The installed distributions that provide the import ``roots``."""
+    provided = importlib.metadata.packages_distributions()
+    return {canonicalize_name(dist) for root in roots for dist in provided[root]}
+
+
+def _names(requirements):
+    return {canonicalize_name(Requirement(r).name) for r in requirements}
+
+
+class TestExtras(unittest.TestCase):
+    """The extras of pyproject.toml install exactly the drivers of BACKENDS."""
+
+    def setUp(self):
+        project = tomllib.loads(PYPROJECT.read_text(encoding="utf-8"))["project"]
+        self.extras = project.get("optional-dependencies", {})
+        self.dependencies = project["dependencies"]
+
+    def test_each_extra_installs_exactly_the_driver_of_its_backends(self):
+        expected = {}
+        for extra, roots in BACKENDS.values():
+            expected.setdefault(extra, set()).update(_distributions_of(roots))
+
+        for extra, distributions in expected.items():
+            with self.subTest(extra=extra):
+                self.assertEqual(_names(self.extras.get(extra, [])), distributions)
+
+    def test_all_installs_every_backend_extra_and_nothing_else(self):
+        backend_extras = {extra for extra, _roots in BACKENDS.values()}
+
+        self.assertEqual(set(self.extras), backend_extras | {"all"})
+        (requirement,) = (Requirement(r) for r in self.extras.get("all", [""]))
+        self.assertEqual(requirement.name, "speedupy")
+        self.assertEqual(requirement.extras, backend_extras)
+
+    def test_the_default_install_has_no_driver(self):
+        drivers = _distributions_of(ALL_DRIVER_ROOTS)
+
+        self.assertEqual(_names(self.dependencies) & drivers, set())
 
 
 class TestNoDriverNeededForTheDefaultInstall(unittest.TestCase):
