@@ -17,9 +17,29 @@ SpeeduPy is a performance optimization tool developed in Python. It utilizes an 
 
 ## How to Install
 
-SpeeduPy can be installed in two primary ways: via Docker commands, or directly on your host machine.
+SpeeduPy can be installed from PyPI, or from a clone of the repository: in the Docker image, or directly on your host machine.
 
 SpeeduPy runs on Python 3.11 to 3.15, on Linux, Windows and macOS. Other Python versions are not supported. The commands below use `python3.11`; replace it with the supported version you have.
+
+### From PyPI
+
+SpeeduPy is not on PyPI yet: the first release there will be 2.0.0. From then on, this installs a release with the drivers of every server backend (replace `X.Y.Z` with the version; the quotes keep shells such as zsh from reading the brackets):
+
+```bash
+$ python3.11 -m pip install "speedupy[all]==X.Y.Z"
+```
+
+`pip install speedupy==X.Y.Z` brings only the `file` and `sqlite` storages, which need no server. Each server backend is an extra, which installs its driver:
+
+| Extra | For |
+| :--- | :--- |
+| `mysql` | `-s mysql` |
+| `mongo` | `-s mongo`, `-s gridfs`, `-s mongo-file`, `-s mongo-gridfs` |
+| `redis` | `-s redis` |
+| `memcached` | `--mem-arch memcached-wt`, `--mem-arch memcached-wb` |
+| `all` | every one of the above |
+
+A backend whose driver is not installed stops with a message that names its extra.
 
 ### 0. Clone or Download the Repository
 
@@ -52,22 +72,20 @@ $ docker start speedupy-container
 
 # 4. Access the environment shell
 $ docker exec -it speedupy-container /bin/bash
-
-# 5. Inside the container, install SpeeduPy from the mounted folder
-$ python -m pip install -e /app
 ```
+
+The image installs SpeeduPy from `/app` in editable mode, with every server driver, so the mounted folder is the code that runs.
 
 ### Option 2: Host Machine (Manual Setup)
 
-For direct host installation, install the pinned Python dependencies, then SpeeduPy itself from the clone, in the environment that will run your experiments (a virtual environment is a good place). The `file` and `sqlite` storages need nothing else.
+For direct host installation, install SpeeduPy from the clone, in the environment that will run your experiments (a virtual environment is a good place). pip installs the pinned dependencies of `pyproject.toml` with it.
 
 ```bash
-# From the clone: the pinned dependencies, then SpeeduPy
-$ python3.11 -m pip install -r requirements.txt
-$ python3.11 -m pip install .
+# From the clone, with the drivers of every server backend
+$ python3.11 -m pip install ".[all]"
 ```
 
-`pip install -e .` installs it in editable mode instead, for working on SpeeduPy itself. The install adds the command `speedupy-setup` (see [Experiment Setup](#3-experiment-setup)).
+`pip install .` installs only the `file` and `sqlite` storages; name the extras you need instead of `all`, as in `".[redis]"` (see [From PyPI](#from-pypi)). `pip install -e ".[all]"` installs it in editable mode instead, for working on SpeeduPy itself. The install adds the command `speedupy-setup` (see [Experiment Setup](#3-experiment-setup)).
 
 The server storages and the Memcached memory architectures also need their server: install it with your system's package manager, or try it with Docker ([Trying the server backends with Docker](#trying-the-server-backends-with-docker)). The versions SpeeduPy is tested with are MySQL 9.0.1, MongoDB 6.0.16, Redis 7.4.0 and Memcached 1.6.18.
 

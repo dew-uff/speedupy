@@ -379,9 +379,11 @@ supported when CI runs it in a blocking job, so the upper bound never goes
 beyond what CI runs.
 
 **Two pins from 3.15 on.** No version of numpy or scipy has wheels for the whole
-range, so `[project] dependencies` and `requirements.txt` pin each twice, with a
-`python_version` marker (single quotes in `pyproject.toml`); pandas, in the dev
-group, has two ranges. `check-pins.py` compares the pins by name and marker.
+range, so `[project] dependencies` pins each twice, with a `python_version`
+marker (single quotes); pandas, in the dev group, has two ranges. The pins live
+in `pyproject.toml` only: there is no `requirements.txt` (#176), and the server
+drivers are the extras of D7 (`[project.optional-dependencies]`), installed in
+`.venv` through the group `drivers`.
 
 **Cache keys.** `test_cache_keys.py` holds literal keys that every supported
 version must give. Some nested numpy values differ from what numpy 1 gave

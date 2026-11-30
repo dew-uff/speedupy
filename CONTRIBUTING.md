@@ -90,7 +90,8 @@ uv sync --locked
 
 `--locked` installs exactly what `uv.lock` says, and fails when the lock and
 `pyproject.toml` disagree. It also installs SpeeduPy itself (`src/speedupy/`)
-in editable mode, with the command `speedupy-setup`: the tests import the
+in editable mode, with the command `speedupy-setup` and, through the group
+`drivers`, the driver of every server backend: the tests import the
 package from `.venv`, and an edit under `src/speedupy/` is seen without
 reinstalling.
 

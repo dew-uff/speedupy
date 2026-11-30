@@ -155,8 +155,9 @@ carries no stale assumption. Every task here is written that way.
 ## Decisions already taken
 
 - **Tooling:** uv, `pyproject.toml`, `uv.lock`, and pytest as the runner. The
-  existing unittest classes are not rewritten. `requirements.txt` stays for
-  users.
+  existing unittest classes are not rewritten. `requirements.txt` stayed for
+  users until Task 27, when the maintainer removed it (2026-11-29, #176): `pip
+  install .` resolves the pins of `pyproject.toml`.
 - **English:** everything versioned is in English, this file included: code,
   comments, documents, issues, pull requests, commit messages. The conversation
   with the agent may be in Portuguese.
@@ -1092,12 +1093,16 @@ requests). The task stays pending.
   import deterministic, initialize_speedupy` kept, and `2.0.0rc2` as the first
   TestPyPI version. Dependency ranges against exact pins are #175, milestone
   2.0.
-- **PR 1, package layout:** the code moves under `src/speedupy/` and the
-  binaries to `src/speedupy/native_lib/`; `package = true`; setup injects no
-  `sys.path` line.
-- **Left:** PR 2 (the extras of D7, `CITATION.cff`, the README line), PR 3
-  (one wheel per platform, tested in CI), PR 4 (the release workflow and
-  "Releasing" in `AGENTS.md`).
+- **PR 1, package layout (#177):** the code moves under `src/speedupy/` and
+  the binaries to `src/speedupy/native_lib/`; `package = true`; setup injects
+  no `sys.path` line.
+- **PR 2, extras and citation:** the server drivers become the extras of D7
+  (`mysql`, `mongo`, `redis`, `memcached`, `all`), installed in `.venv` by the
+  group `drivers`; `CITATION.cff` with the four authors; the README line
+  `pip install "speedupy[all]==X.Y.Z"`; `requirements.txt` and
+  `check-pins.py` removed.
+- **Left:** PR 3 (one wheel per platform, tested in CI), PR 4 (the release
+  workflow and "Releasing" in `AGENTS.md`).
 
 ### Task 28 — Close the retrofit
 

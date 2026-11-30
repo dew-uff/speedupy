@@ -16,12 +16,18 @@ dependencies = [
     "scipy==1.17.1; python_version < '3.15'",
     "scipy==1.18.1; python_version >= '3.15'",
     "xxhash==4.1.0",
-    "redis==8.1.0",
-    "pymongo==4.19.0",
-    "pymemcache==4.0.0",
-    "mysql-connector-python==26.10.0",
     "cloudpickle==3.1.3",
 ]
+
+# D7: the default install brings the `file` and `sqlite` storages only; each
+# server backend is an extra with the driver it imports
+# (test/test_entities/test_missing_drivers.py holds the mapping).
+[project.optional-dependencies]
+mysql = ["mysql-connector-python==26.10.0"]
+mongo = ["pymongo==4.19.0"]
+redis = ["redis==8.1.0"]
+memcached = ["pymemcache==4.0.0"]
+all = ["speedupy[mysql,mongo,redis,memcached]"]
 
 [project.scripts]
 speedupy-setup = "speedupy.setup_exp.setup:main"
@@ -35,6 +41,8 @@ build-backend = "uv_build"
 # The project is installed (editable) in .venv: the tests import the package,
 # never the root of the checkout.
 package = true
+# `uv sync` also installs `drivers`, so the server tests find every driver.
+default-groups = ["dev", "drivers"]
 
 [dependency-groups]
 dev = [
@@ -43,8 +51,13 @@ dev = [
     "pytest",
     "pytest-cov",
     "pytest-randomly",
+    # Reads CITATION.cff in test/test_citation.py.
+    "pyyaml",
     "ruff>=0.17.5",
 ]
+# Every server driver, through the extra `all`. A group of its own, so that
+# `--only-group dev` (ruff in CI) installs no project.
+drivers = ["speedupy[all]"]
 # The tools of the `security` job of CI.
 security = [
     "bandit",

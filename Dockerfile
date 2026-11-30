@@ -39,7 +39,9 @@ WORKDIR /app
 # Optional: copy your project files
 COPY . /app
 
-RUN pip3.11 install -r requirements.txt
+# SpeeduPy with every server driver, in editable mode: a folder mounted on /app
+# at run time (README.md, Option 1) is the code that runs.
+RUN pip3.11 install -e "/app[all]"
 
 # Default shell remains system bash, no conda activation
 CMD ["tail", "-f", "/dev/null"]
