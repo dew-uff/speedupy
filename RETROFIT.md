@@ -19,7 +19,7 @@ For an agent (Claude Code) working with a dev on this repository.
    behind: `git fetch origin`, then `git show origin/main:RETROFIT.md`. Without
    network, use the local file and say it may be out of date.
 2. The next task is the first row whose state is `pending`, whose task
-   dependencies are all `done`, and whose decisions (`D1`…`D7`) are answered in
+   dependencies are all `done`, and whose decisions (`D1`…`D11`) are answered in
    "Maintainer decisions". Name the blocked rows you passed over and what
    blocks each. A row is never passed over because of its "Who": see "Who does
    a task".
@@ -155,8 +155,9 @@ carries no stale assumption. Every task here is written that way.
 ## Decisions already taken
 
 - **Tooling:** uv, `pyproject.toml`, `uv.lock`, and pytest as the runner. The
-  existing unittest classes are not rewritten. `requirements.txt` stays for
-  users.
+  existing unittest classes are not rewritten. `requirements.txt` stayed for
+  users until Task 27, when the maintainer removed it (2026-11-29, #176): `pip
+  install .` resolves the pins of `pyproject.toml`.
 - **English:** everything versioned is in English, this file included: code,
   comments, documents, issues, pull requests, commit messages. The conversation
   with the agent may be in Portuguese.
@@ -255,18 +256,22 @@ Task 2 fills the "Decision" column. A task that names a decision waits for it.
 | :--- | :--- | :--- | :--- |
 | D1 | Open work before the format commit: PR #16 (`issue_15`) and the branch `btree-impl`. Integrate, close, or accept the rebase? | Task 9 | Close both, archived first as the tags `archive/issue_15` and `archive/btree-impl`. Task 15 reimplements the setup option on `main`, taking PR #16 as prior work; the B-tree storage is issue #34, for after the retrofit. |
 | D2 | Issue #15: how should setup behave when the servers are not running? PR #16 adds `--storage` to setup. | Task 15 | Adopt issue #15 as written: setup gets `-s/--storage` with the execution's storage names, default `file`. `init_env` initializes only the chosen storage, `_env_exists` no longer requires the SQLite file, and setup never touches a server that was not selected. The disabling of `FUNCTION_CALLS_PROV` that PR #16 also did is out of scope: issue #35. |
-| D3 | Where are the sources and the build commands of the three native hash libraries? | Task 25 | Decided by the maintainers on 2026-11-19, revised by the admin's proposal in issue #112, accepted with the merge of its pull request. The six hashes (`md5`, `murmur`, `xxhash`, `a5hash`, `meowhash`, `museair`) stay, and the three native ones run on Linux x86_64 and aarch64, Windows x64, macOS x86_64 and arm64 with no compiler on the user's machine. Their sources are git submodules of the original repositories, at the commits the measurements used (`avaneev/a5hash` `10492db`, `cmuratori/meow_hash` `b080caa`, `eternal-io/museair` `29e56ad`); the wrappers of the forks the original `.so` files came from (`JoaoLopez/a5hash` `7ff7fa3`, `JoaoLopez/meow_hash` `beeb71f`, `JoaoLopez/museair` `91e7304`) moved to `native/`. The binaries are versioned in `native/lib/`, one folder per platform, built only by a workflow, with a manifest of their sources and sha256; `native.py` loads the folder of the running platform. The 2026-11-19 version put them in a separate package, `speedupy-native` (issue #106); #112 keeps one repository and one release instead, and the native hashes stay options: a platform without a binary loses only that hash. Two limits are part of the decision: MeowHash is x86_64 with AES-NI only, since its official implementation has no ARM port, so on arm64 `-H meowhash` fails with a message that says so and the other five work; and the pinned commits are never moved silently, because MuseAir changed its algorithm across versions. Publishing on PyPI, with one wheel per platform and a generic one, is Task 27. The design is `docs/native-hashes.md`. |
+| D3 | Where are the sources and the build commands of the three native hash libraries? | Task 25 | **Partly superseded by D9** (the six hashes no longer all stay, and MeowHash is gone). Decided by the maintainers on 2026-11-19, revised by the admin's proposal in issue #112, accepted with the merge of its pull request. The six hashes (`md5`, `murmur`, `xxhash`, `a5hash`, `meowhash`, `museair`) stay, and the three native ones run on Linux x86_64 and aarch64, Windows x64, macOS x86_64 and arm64 with no compiler on the user's machine. Their sources are git submodules of the original repositories, at the commits the measurements used (`avaneev/a5hash` `10492db`, `cmuratori/meow_hash` `b080caa`, `eternal-io/museair` `29e56ad`); the wrappers of the forks the original `.so` files came from (`JoaoLopez/a5hash` `7ff7fa3`, `JoaoLopez/meow_hash` `beeb71f`, `JoaoLopez/museair` `91e7304`) moved to `native/`. The binaries are versioned in `native/lib/`, one folder per platform, built only by a workflow, with a manifest of their sources and sha256; `native.py` loads the folder of the running platform. The 2026-11-19 version put them in a separate package, `speedupy-native` (issue #106); #112 keeps one repository and one release instead, and the native hashes stay options: a platform without a binary loses only that hash. Two limits are part of the decision: MeowHash is x86_64 with AES-NI only, since its official implementation has no ARM port, so on arm64 `-H meowhash` fails with a message that says so and the other five work; and the pinned commits are never moved silently, because MuseAir changed its algorithm across versions. Publishing on PyPI, with one wheel per platform and a generic one, is Task 27. The design is `docs/native-hashes.md`. |
 | D4 | Which license, and which GitHub team or users go in `CODEOWNERS`? | Task 22 | License MIT, copyright Universidade Federal Fluminense (UFF), confirmed by the admin; `LICENSE` added in issue #68. `CODEOWNERS`: `claytonchagas` and `JoaoLopez` (`JoaoFelipe` is not an owner), confirmed on the team's thread on 2026-11-16. Task 22 adds `CODEOWNERS` with these two. |
 | D5 | For this private repository: how many Actions minutes may CI spend, and are code scanning and secret scanning available on the organization's plan? | Tasks 14, 23 | Answered 2026-11-16 by the admin: the repository is public, and GitHub detects the MIT license. Tasks 14 and 23 are unblocked. |
-| D6 | Which Python versions are supported? | Task 24 | 3.10 to 3.11: every pin installs from wheels there. 3.9 is dropped, the README says 3.10+. 3.12 and 3.13 need a newer `mmh3` pin (no wheel for 4.0.1): issue #36, outside the retrofit. `check_python_version()` is aligned in Task 24. |
+| D6 | Which Python versions are supported? | Task 24 | **Superseded by D10.** 3.10 to 3.11: every pin installs from wheels there. 3.9 is dropped, the README says 3.10+. 3.12 and 3.13 need a newer `mmh3` pin (no wheel for 4.0.1): issue #36, outside the retrofit. `check_python_version()` is aligned in Task 24. |
 | D7 | Should the server backends be optional? | Task 15 | Proposed by the maintainer and approved by the admin on 2026-11-16, as noWorkflow does. The default install (`pip install speedupy`) brings only the `file` and `sqlite` storages; each server backend is an extra (`speedupy[mysql]`, `speedupy[mongo]`, `speedupy[redis]`, `speedupy[memcached]`) plus `speedupy[all]`. Every storage imports its driver only when selected, with a clear error if it is missing. No backend discussed in a paper leaves the repository, and reproducing a paper stays one command. Task 15 implements the code part together with D2. Packaging and publishing to PyPI (extras, `CITATION.cff`, a README line `pip install speedupy[all]==X.Y.Z`) is a post-retrofit issue, to be opened later. |
+| D8 | What happens to the probabilistic features (`@maybe_deterministic` and the execution modes `accurate`, `probabilistic-counting` and `probabilistic-error`), which are research in progress? | Task 15, issue #118 | Decided at the 2026-11-19 meeting, confirmed 2026-11-22. They stay in the product, off by default: no branch, no environment variable, no toggle framework. The switch is `--exec-mode`, at setup and at execution (default `manual`). Setup injects `@maybe_deterministic` only in `accurate` and `probabilistic-*` and records the mode in `.speedupy/setup_mode.json`; an experimental execution over a `manual` setup fails with a clear message. In `manual` and `no-cache`, `@maybe_deterministic` is the identity and warns once. `--help` groups the seven experimental options as "Experimental options (beta)"; the README and `docs/experimental.md` say what is experimental. The feature goes to the milestone "Experimental (thesis)", with the label `experimental`, and is promoted only in a release of its own (2.1 or 3.0). Implemented in issue #118 (PR #119). |
+| D9 | Which hashes does SpeeduPy 2.0 offer? | Task 24 (part 2) | Decided 2026-11-26, endorsed by both advisors on 2026-11-26/27 (issue #156): the public hashes are `xxhash` (default, XXH3 128-bit) and `md5`. `murmur` and `meowhash` are removed with what existed only for them. BLAKE3 is evaluated in a separate issue; `a5hash` and `museair` are research items of another: they stay selectable, labelled research-grade: available and fully tested (#160). Why `murmur` (`mmh3` 4.0.1) goes: it showed no measured gain over `xxhash`, and its pin had no wheel for Python 3.12 or later (#36), which blocked Task 24 part 2. Why `meowhash` (0.5) goes: it ran on x86_64 with AES-NI only (#124), its wrapper exposed a 32-bit digest (#125), and its upstream is unmaintained since 2021 and was reclassified by its author after a published cryptanalysis. Both remain in the 1.7.x releases (tags), which the ongoing undergraduate work on MeowHash uses; 2.0 does not read 1.x caches. Supersedes D3 where it keeps the six hashes. |
+| D10 | Which operating systems and Python versions does SpeeduPy 2.0 support? | Task 24 | Decided 2026-11-25. Windows, Linux and macOS, with Python 3.11 to 3.15 (`requires-python` `>=3.11,<3.16`). Supersedes D6. Part 1 (the 3.11 floor and the `test` job on the three systems) is issue #147 (PR #151); part 2 widens the range after D9. |
+| D11 | What happens to the multi-thread line (cache loading in a background thread)? | Tasks 2, 21 | Decided 2026-11-26, amended by the advisors on 2026-11-26/27. The line is frozen: as measured, it does not pay off under the GIL, and its open defects (#88, #113, #114, #123, #127) are data races. The code stays in the experimental group, as beta, with no evolution; those issues carry the labels `experimental` and `frozen` in the milestone "Experimental (thesis)". The maintainers' papers do not mention it, and it is out of the text and of the replication package of the related research paper. Reopen trigger: free-threaded CPython as the default build, with numpy and pandas supporting it; it then becomes a research line of its own (parallel execution of experiments). |
 
 ## Status
 
 | # | Task | Who | Model | Effort | Clear first | Depends on | State |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | 1 | Instructions for agents | dev | Sonnet | medium | yes | none | done (#32) |
-| 2 | Maintainer decisions | maintainer | Sonnet | medium | yes | none | pending |
+| 2 | Maintainer decisions | maintainer | Sonnet | medium | yes | none | done (#162) |
 | 3 | uv project and lock | dev | Sonnet | low | yes | none | done (#39) |
 | 4 | Fix the two flaky tests | dev | Sonnet | low | yes | 3 | done (#42) |
 | 5 | pytest harness, safe by default | dev | Sonnet | high | yes | 3, 4 | done (#47) |
@@ -285,12 +290,12 @@ Task 2 fills the "Decision" column. A task that names a decision waits for it.
 | 18 | English, part 1: comments and messages | dev | Sonnet | low | yes | 11 | done (#96) |
 | 19 | English, part 2: identifiers and file names | dev | Sonnet | medium | yes | 17, 18 | done (#98) |
 | 20 | Coverage and the blind spots of the suite | dev | Sonnet | medium | yes | 17 | done (#105) |
-| 21 | README held to the tool | dev | Sonnet | medium | yes | 15 | pending |
-| 22 | Contribution documents | dev | Sonnet | low | yes | 14, D4 | pending |
-| 23 | Dependency and security checks | dev | Sonnet | medium | yes | 6, D5 | pending |
-| 24 | Python versions | dev | Sonnet | medium | yes | 14, 23, D6 | pending |
+| 21 | README held to the tool | dev | Sonnet | medium | yes | 15 | done (#155) |
+| 22 | Contribution documents | dev | Sonnet | low | yes | 14, D4 | done (#142) |
+| 23 | Dependency and security checks | dev | Sonnet | medium | yes | 6, D5 | done (#133, #143) |
+| 24 | Python versions | dev | Sonnet | medium | yes | 14, 23, D10 | done (#151, #171) |
 | 25 | Native libraries, part 2: the binaries in the repository | dev | Opus | high | yes | 14, D3 | done (#115) |
-| 26 | Repository skills | dev | Sonnet | medium | yes | 19, 22 | pending |
+| 26 | Repository skills | dev | Sonnet | medium | yes | 19, 22 | done (#145) |
 | 27 | Publish on PyPI | dev | Opus | high | yes | 21, 23, 24, 25, D7 | pending |
 | 28 | Close the retrofit | dev | Sonnet | low | yes | all | pending |
 
@@ -871,6 +876,12 @@ README omits storages and hashes the parser accepts.
 **Done when.** The test passes, and fails when an option is deleted from the
 README (shown in the pull request); the floor is raised.
 
+**Done in #155** (issue #152). The pull request adds the README section of
+#109 and closes it: the dev ran setup and an experiment with `-s redis` against
+the Redis of `compose.yaml` (run 1: 42 calls, 21 hits; run 2: 4 calls, 4 hits;
+21 keys in Redis; `down -v` clean). The differences left for a decision are
+#150, #153 and #154.
+
 ### Task 22 — Contribution documents
 
 Sonnet · low · clear first: yes · depends on: 14, D4
@@ -916,21 +927,73 @@ Sonnet · medium · clear first: yes · depends on: 6, D5
 **Done when.** `checks` is green with each exception documented; the bandit
 baseline is committed.
 
+**Progress** (issue #128, which holds the plan in two pull requests). The task
+stays pending.
+
+- **PR 1, dependencies (#133):** `.github/dependabot.yml`.
+- **PR 2, security (#143):** `usedforsecurity=False` on the two md5 calls, `# nosec`
+  with its reason on the pickle imports and loads and on the two skipped MySQL
+  rows, and a `security` job (bandit and pip-audit) that `ci-ok` requires.
+- **bandit 1.9.4 on `daf094f`, before PR 2,** all severities. The total equals
+  the 172 "security" issues that qlty.sh showed.
+
+  | Region | High | Medium | Low | Total |
+  | :--- | ---: | ---: | ---: | ---: |
+  | `execute_exp/` | 1 | 3 | 4 | 8 |
+  | `setup_exp/` | 1 | 0 | 0 | 1 |
+  | Other production code | 0 | 0 | 0 | 0 |
+  | `native/`, without `vendor/` | 0 | 0 | 3 | 3 |
+  | `native/vendor/` (the two Python files, of MuseAir) | 0 | 0 | 0 | 0 |
+  | `test/` | 21 | 1 | 138 | 160 |
+  | **Whole tree** | **23** | **4** | **145** | **172** |
+
+  After PR 2, the three low findings of `native/manifest.py` are what is left
+  outside `test/`; the job blocks at medium and above.
+- **Deferred to Task 24:** CVE-2026-114605 and CVE-2026-128089, on dnspython
+  2.8.0, which only Python 3.10 uses. The job ignores both there: the fixes are
+  in dnspython 2.9.x and need Python 3.11 (decision D10, in issue #128). The
+  `security` group also locks filelock 4.1.0 for Python 3.10, through pip-audit.
+  pip-audit reports advisories on it, fixed in 4.2.1, so Dependabot may open
+  alerts. The job does not audit that group. The maintainer kept the group, and
+  Task 24 is where the 3.10 pin leaves the lock.
+- **Not done:** the weekly scheduled run (step 3),
+  `open-pull-requests-limit: 0` (step 3), the "Dependencies" section of
+  `AGENTS.md` (step 4), `[tool.bandit]` (step 2) and the issue for the admin
+  (step 5). CodeQL default setup already runs; whether secret scanning is on was
+  not checked. pip-audit runs in `security`, not in `checks` (step 1).
+
 ### Task 24 — Python versions
 
-Sonnet · medium · clear first: yes · depends on: 14, 23, D6
+Sonnet · medium · clear first: yes · depends on: 14, 23, D10
 
 **Goal.** The supported versions are the ones CI runs.
 
 **Steps.**
 1. Make `requires-python`, `README.md` and `check_python_version()` in
-   `util.py` state the same range, from D6.
+   `util.py` state the same range, from D10.
 2. Add to the `test` job each version of the range that the pins install on.
 3. A version that needs a newer pin gets one issue per dependency; those bumps
    are outside the retrofit.
 4. `AGENTS.md` gains "Python versions", as noWorkflow's.
 
 **Done when.** The matrix is green and the three places agree.
+
+**Progress.** Both parts are done.
+
+- **D10 supersedes D6** (maintainer, 2026-11-25, issue #128): SpeeduPy 2.0
+  supports Windows, Linux and macOS on Python 3.11 to 3.15. D10 also brings
+  Windows and macOS for the whole suite into the retrofit, which "Out of the
+  retrofit" excluded.
+- **Part 1, done (#151, issue #147):** the floor is 3.11 (`>=3.11,<3.12`), and
+  the `test` job runs on Linux, Windows and macOS. dnspython and filelock, which
+  Task 23 deferred to here, left their 3.10 versions, and the audit ignores no
+  advisory.
+- **Part 2, done (#171, issue #164):** D9 (issue #156) had removed `murmur` and with
+  it `mmh3`, which blocked 3.12 (#36). The range is 3.11 to 3.15
+  (`>=3.11,<3.16`). numpy (#165), scipy (#166), pandas (#167) and pymongo (#168)
+  moved; numpy, scipy and pandas have other versions from 3.15 on. `test` runs
+  3.11 and 3.15 on the three systems and 3.12 to 3.14 on Linux; `test-servers`
+  runs 3.11 and 3.15.
 
 ### Task 25 — Native libraries, part 2: the binaries in the repository
 
@@ -991,7 +1054,7 @@ Opus · high · clear first: yes · depends on: 21, 23, 24, 25, D7 · production
 change
 
 **Goal.** `pip install speedupy==X.Y.Z` installs a release from PyPI, with the
-six hashes on the five platforms of `native/lib/` and the three portable ones
+four hashes on the five platforms of `native/lib/` and the two portable ones
 anywhere else.
 
 **Why.** D7 left packaging and publishing for after the retrofit; issue #112
@@ -1019,8 +1082,30 @@ installed: `package = false`, and the code imports top-level names (`util`,
 5. `AGENTS.md` gains "Releasing".
 
 **Done when.** A tag publishes to TestPyPI; on each of the five platforms,
-`pip install` of that release in a clean environment runs the six hashes, and
-on another platform the generic wheel runs the three portable ones.
+`pip install` of that release in a clean environment runs the four hashes, and
+on another platform the generic wheel runs the two portable ones.
+
+**Progress** (issue #176, which holds the decisions and the plan in four pull
+requests). The task stays pending.
+
+- **Decided on 2026-11-29:** the layout `src/speedupy/`, the command
+  `speedupy-setup`, TestPyPI only (PyPI gets its own issue), `from speedupy
+  import deterministic, initialize_speedupy` kept, and `2.0.0rc2` as the first
+  TestPyPI version. Dependency ranges against exact pins are #175, milestone
+  2.0.
+- **PR 1, package layout (#177):** the code moves under `src/speedupy/` and
+  the binaries to `src/speedupy/native_lib/`; `package = true`; setup injects
+  no `sys.path` line.
+- **PR 2, extras and citation (#178):** the server drivers become the extras
+  of D7 (`mysql`, `mongo`, `redis`, `memcached`, `all`), installed in `.venv`
+  by the group `drivers`; `CITATION.cff` with the four authors; the README line
+  `pip install "speedupy[all]==X.Y.Z"`; `requirements.txt` and
+  `check-pins.py` removed. The default install could not run a cached script
+  until #179 (#180).
+- **PR 3, the wheels:** `.github/scripts/build-wheels.py` builds the generic
+  wheel and one per platform, with `native/NOTICE`; the `wheels` job installs
+  them on the five platforms and on Alpine, with `auditwheel` on Linux.
+- **Left:** PR 4 (the release workflow and "Releasing" in `AGENTS.md`).
 
 ### Task 28 — Close the retrofit
 

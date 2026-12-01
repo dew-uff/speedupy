@@ -5,16 +5,16 @@ from typing import Dict
 
 import pymongo
 
-from constants import Constants
-from entities.MongoDatabase import MongoDatabase
-from execute_exp.entitites.CacheData import CacheData
-from execute_exp.services.serializers.Serializer import Serializer
-from execute_exp.services.storages.FileSystemStorage import FileSystemStorage
-from execute_exp.services.storages.MongoStorage import MongoStorage
-from execute_exp.services.storages.MongoWithFileSystemStorage import (
+from speedupy.constants import Constants
+from speedupy.entities.MongoDatabase import MongoDatabase
+from speedupy.execute_exp.entitites.CacheData import CacheData
+from speedupy.execute_exp.services.serializers.Serializer import Serializer
+from speedupy.execute_exp.services.storages.FileSystemStorage import FileSystemStorage
+from speedupy.execute_exp.services.storages.MongoStorage import MongoStorage
+from speedupy.execute_exp.services.storages.MongoWithFileSystemStorage import (
     MongoWithFileSystemStorage,
 )
-from execute_exp.services.storages.Storage import Storage
+from speedupy.execute_exp.services.storages.Storage import Storage
 from test_execute_exp.test_services.test_storages.AbstractStorageTest import (
     AbstractStorageTest,
 )

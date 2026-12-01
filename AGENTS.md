@@ -8,14 +8,21 @@ SpeeduPy speeds up scripts by memoizing pure functions with a persistent cache.
 Setup rewrites the user's script to inject the decorators; execution looks the
 results up in a storage.
 
+The code is the package `speedupy`, in `src/speedupy/` (issue #176). `uv sync`
+installs it in `.venv` in editable mode, and the tests import it from there.
+In this file, the path of a module is relative to `src/speedupy/`; a path that
+starts with `native/`, `test/`, `docs/`, `.github/` or `src/` is relative to the
+root of the checkout.
+
 | Directory | Role |
 | :--- | :--- |
-| `setup_exp/` | Setup: reads the user's script, builds the function graph, injects the decorators. |
+| `setup_exp/` | Setup: reads the user's script, builds the function graph, injects the decorators. `setup_exp/setup.py` is the command `speedupy-setup`. |
 | `execute_exp/` | Execution: parameters, settings, hashes, memory architectures, retrieval, serializers. |
 | `entities/` | The storage backends (`*Database.py`): SQLite, MySQL, MongoDB, Redis, Memcached, GridFS. |
-| `speedupy.py` | The decorators and the entry point that the injected script imports. |
-| `native/` | The native hashes (a5hash, MeowHash, MuseAir): the versioned binaries of five platforms, their sources as submodules, the wrappers and the build (`native/README.md`). |
-| `test/` | The tests (unittest classes, run by pytest from Task 5 on). |
+| `speedupy.py` | The decorators and the entry point that the injected script imports (`speedupy.speedupy`). `__init__.py` re-exports the decorators lazily. |
+| `native_lib/` | The versioned binaries of the native hashes, one folder per platform. |
+| `native/` (root) | The native hashes (a5hash, MuseAir): their sources as submodules, the wrappers, the build and the manifest (`native/README.md`). |
+| `test/` (root) | The tests (unittest classes, run by pytest from Task 5 on). |
 | `logger/`, `util.py`, `constants.py`, `SingletonMeta.py` | Shared helpers. |
 
 ## Working conventions
@@ -23,25 +30,19 @@ results up in a storage.
 - **Everything versioned is in English:** code, comments, documents, issues,
   pull requests, commit messages. The conversation with the agent may be in
   Portuguese. Documents say "the maintainer", never a person's name.
-- **Existing conventions stay:** `issue_<N>` branches and the `Issue(#N): `
-  commit prefix.
+- **The contribution cycle** (the issue before the code, branches, commit
+  messages, what a pull request needs, the environment) is in
+  [`CONTRIBUTING.md`](CONTRIBUTING.md): follow it. Create an issue only after
+  asking the dev.
 - **Tags are SemVer 2.0.0, with no `v`:** `X.Y.Z` (`1.7.0`), `+metadata` for a
   variant of the same version (`1.0.1+time-measure`) and `-pre` for a
   pre-release (`1.3.5-pre`). GitHub does not validate tag names on the
   organization's plan, so this line is the rule.
-- **One task, one issue, one branch, one pull request.** The branch is
-  `issue_<number>`, from an up-to-date `main`. Create the issue only after
-  asking the dev.
-- **Do what the task says and nothing more.** A defect, a missing test or a
-  better design found on the way goes to a new issue, mentioned in the pull
-  request.
+- **Do what the task says and nothing more.** What else you find goes to a new
+  issue ("Branching model" in `CONTRIBUTING.md`).
 - **Do not commit on your own.** Leave the change in the working tree and show
   the diff and the result of each check. Commit, push and the pull request are
   the dev's, or yours when the dev says so.
-- **A change to production code** (anything outside `test/`, the documents and
-  the tooling) comes with a test that fails before it and passes after it, and
-  does not change the command line. When a task needs a product decision, the
-  maintainer agrees on the solution in the issue before any code.
 - **Three failed attempts at the same goal: stop, explain, recommend.** Say what
   was tried, why each attempt failed and what to change (another model, a
   higher effort). When the cause is not the model (a missing tool, the sandbox,
@@ -78,31 +79,47 @@ Do not assume the machine has what a task needs.
    local containers, a check left unrun. If the dev declines, stop, say what
    cannot be delivered and write that in the issue.
 
+## Testing rules
+
+The rules are in the "Tests" section of [`CONTRIBUTING.md`](CONTRIBUTING.md#tests):
+
+- Write the tests of a region's scenarios before changing it.
+- Start every bug fix with the test that reproduces the bug.
+- When the tests of a region are in doubt, mutate the production code and check
+  that they fail.
+
 ## Definition of done
 
 A change is done when all of these hold:
 
-- `uv run pytest` is green (see "Running the tests").
-- `uv run ruff format --check .` is clean. `uv run ruff format .` fixes it.
-- `uv run ruff check .` is clean. The rules are `[tool.ruff.lint]` in
-  `pyproject.toml`; `uv run ruff check --fix .` applies the safe fixes. There
-  is no ignore left: a `# noqa` carries its reason on the line above.
-- The floor is raised in the pull request that adds tests: `MIN_TESTS` in the
-  `test` job (no server), in the `test-servers` job (the whole suite) and, for
-  hash tests, in the `native-platforms` job of `.github/workflows/ci.yml` is
-  the least number of tests (passed, skipped,
-  xfailed and xpassed) that job may report. It is lowered only with the reason
-  written in the pull request.
+- The tests, the format, the lint and the `MIN_TESTS` floors are as "What a
+  pull request needs" and "Running locally" in `CONTRIBUTING.md` say. The lint
+  rules are `[tool.ruff.lint]` in `pyproject.toml`, with no ignore left.
 - CI is green at the tip of the branch. `ci-ok` is the one job that says so; it
-  fails when `checks`, `test`, `test-servers` or `native-platforms` failed or
-  was cancelled. A job
-  added to the workflow joins the `needs` of `ci-ok`. The exception is
-  `coverage`, which is a report (see "Blind spots of the suite").
+  fails when `checks`, `security`, `test`, `test-servers`, `native-platforms`
+  or `wheels` failed or was cancelled. A job added to the workflow joins the
+  `needs` of `ci-ok`. The exception is `coverage`, which is a report (see
+  "Blind spots of the suite").
 
-The `test` job runs no server, so the server tests stay deselected there. The
-`test-servers` job starts the containers of `compose.yaml` and runs them. The
-`native-platforms` job runs the hash tests on Windows x64, macOS x86_64 and
-arm64, and Linux aarch64.
+The `test` job runs on Linux, Windows and macOS with no server, so the server
+tests stay deselected there. The `test-servers` job, on Linux only, starts the
+containers of `compose.yaml` and runs them. The `native-platforms` job runs the
+hash tests on Windows x64, macOS x86_64 and arm64, and Linux aarch64. The
+`wheels` job builds the six wheels (`.github/scripts/build-wheels.py`) on each
+of the five platforms, installs the one pip picks in a fresh environment and
+checks it from outside the checkout (`.github/scripts/check-wheel.py`); on
+Linux it also checks the manylinux tag with `auditwheel`, and a sixth leg
+installs the generic wheel in an Alpine container. `docs/native-hashes.md`,
+"Packaging", says what goes in each wheel.
+
+**Security checks.** CodeQL default setup, configured on GitHub and not in
+`ci.yml`, analyzes `main` and the pull requests (`python`, `c-cpp`, `rust`,
+`actions`). The `security` job of CI runs bandit over the tree without `test/`,
+`docs/` and `native/vendor/`, blocking at medium severity and above, and
+pip-audit over the exported lock, on Python 3.11 and 3.15. Run them locally with
+the commands of that job; their tools are the `security` dependency group. A
+`# nosec` names its test ID and carries its reason on the line above, and an
+`--ignore-vuln` carries its reason beside the step.
 
 ## Safety
 
@@ -124,14 +141,14 @@ storage, memory-architecture and environment tests erase all four servers.
 `uv run pytest` is safe: it deselects every test that needs a server and runs in
 a scratch directory (see "Running the tests"). What is still unsafe:
 
-- Do not run `setup_exp/setup.py` with a server storage (`-s redis`, `mongo`,
+- Do not run `speedupy-setup` with a server storage (`-s redis`, `mongo`,
   `gridfs`, `mongo-file`, `mongo-gridfs` or `mysql`), or
   `SPEEDUPY_TEST_SERVERS=1 uv run pytest`, against servers on this machine that
   hold data that matters. Run them against the disposable servers of
   `compose.yaml` (see "Running the tests with servers").
 - Do not bypass the harness with `python -m unittest`. It runs every server
-  test, and a setup test writes and removes `__init__.py` in the current
-  directory, which at the repository root is a tracked file.
+  test, and setup tests write and remove `__init__.py` and `.speedupy/` in the
+  current directory.
 
 ## Reproduction traps
 
@@ -141,18 +158,31 @@ it by running.
 - **argv:** `get_params()` in `execute_exp/parser_params.py` parses `sys.argv`
   the first time `SpeeduPySettings()` is built, and `speedupy.py` builds it at
   import. Under pytest, any option (`-q`, `-k`, `-m`) makes argparse exit 2.
-- **The root is a package:** the repository root has an `__init__.py`. A
-  `conftest.py` at the root would be imported as `speedupy.conftest` when the
-  checkout directory is named `speedupy`, and `from speedupy import
-  deterministic` would then fail. The conftest lives in `test/`, and `test/`
-  never gains an `__init__.py`. Left alone, pytest also makes the root a
-  `Package`: its setup prepends the parent of the checkout to `sys.path`, and
-  `importlib.reload(speedupy)` then reloads the empty `speedupy/__init__.py`
-  instead of `speedupy.py`. The conftest collects the root as a plain directory.
+- **The package is installed, not the checkout:** the tests import `speedupy`
+  from `.venv`, where `uv sync` installs `src/speedupy/` in editable mode. The
+  root of the checkout is not on `sys.path`, so a module or a binary left out of
+  the package fails the tests. An edit under `src/speedupy/` needs no reinstall;
+  a change to `[project.scripts]` or `[build-system]` needs `uv sync`. The
+  conftest lives in `test/`, and `test/` never gains an `__init__.py`: pytest
+  then puts `test/` on `sys.path`, and the tests import their helpers
+  (`remove_paths`, `test_helpers`) by name.
+- **The package imports the execution lazily:** `speedupy/__init__.py`
+  re-exports `deterministic`, `initialize_speedupy` and `maybe_deterministic`
+  through a module `__getattr__`. Importing `speedupy.speedupy` there would run
+  the argv trap above for every submodule: `speedupy-setup` would parse its
+  options with the execution's parser and exit 2, and so would pytest, whose
+  conftest imports `speedupy.SingletonMeta` before it trims `sys.argv`.
+  `test/test_package.py` holds both.
 - **The current directory:** tests write `.speedupy/`, `script_test*.py` and
-  `__init__.py` in the current directory and remove them with `rm`. The paths
-  in `constants.py` are relative, so changing directory is enough to move them.
-  The conftest runs the session in a scratch directory.
+  `__init__.py` in the current directory and remove them with `remove_paths`
+  (`test/remove_paths.py`). The paths in `constants.py` are relative, so
+  changing directory is enough to move them. The conftest runs the session in a
+  scratch directory.
+- **Windows:** the suite runs there too. Remove files with `remove_paths`, never
+  with a shell command. Close a database connection before its file is removed:
+  Windows does not remove an open file. SpeeduPy looks scripts up by their
+  normalized path, so build such a name with `os.path.join`. A process ends its
+  output lines in `\r\n`. A path written into source code is written with `!r`.
 - **Singletons live as long as the process:** `SingletonMeta` keeps one instance
   per class. The autouse fixture `_restore_process_state` in `test/conftest.py`
   puts back, after every test, the instances and their attributes, `sys.argv`,
@@ -160,13 +190,17 @@ it by running.
   so an object mutated in place (a list inside a singleton) is not undone. A test
   that builds a singleton under a mock starts from no instance and says so, as
   `test_RedisDatabase.py` does.
-- **Native libraries:** `MeowHash.py`, `A5Hash.py` and `MuseairBFastHash.py`
-  load their library on first use from `native/lib/<platform>/`, through
-  `load_native_library` in `execute_exp/services/hashes/native.py`. The
+- **Native libraries:** `A5Hash.py` and `MuseairBFastHash.py` (research-grade
+  hashes, D9) load their library on first use from `native_lib/<platform>/`,
+  inside the package, through `load_native_library` in
+  `execute_exp/services/hashes/native.py`. The manifest of the binaries stays
+  in `native/manifest.json`, at the root. The
   binaries are versioned for Linux x86_64 and aarch64, Windows x64 and macOS
-  x86_64 and arm64; MeowHash has none on arm64. A platform without the library
-  raises an `ImportError` that names the hash and the platform, and only that
-  hash fails. Never compile a binary on your machine and commit it: only the
+  x86_64 and arm64. A platform without the library raises an `ImportError` that names the hash and the platform, and only that
+  hash fails; so does an installation without binaries, the generic wheel
+  (`load_native_library` checks the file; `is_available` reads only the table
+  of platforms, so that in a checkout a missing binary fails a test instead of
+  skipping it). Never compile a binary on your machine and commit it: only the
   workflow `native.yml` builds them, and `native/README.md` is the procedure,
   with a section for agents. A request to "update the native libraries" is
   ambiguous: ask whether it means rebuilding at the same commits or moving a
@@ -174,16 +208,17 @@ it by running.
   The sources are submodules in `native/vendor/`, needed only to rebuild; a
   plain clone leaves them empty and runs every hash. The design is
   `docs/native-hashes.md`.
-- **Running an experiment:** setup injects `sys.path.append(<cwd>)` and `from
-  speedupy.speedupy import …` into the script, so the checkout must be
-  reachable as `speedupy/` inside the experiment's directory. A script whose
-  name contains `speedupy` is not treated as the user's. The default minimum
-  time (`-mt`) caches nothing in a small script.
+- **Running an experiment:** SpeeduPy must be installed in the environment
+  that runs the experiment (`uv sync` in a checkout, `pip install` elsewhere).
+  `speedupy-setup` injects only `from speedupy.speedupy import …` into the
+  script; the `sys.path.append(<cwd>)` line that 1.x setups injected is
+  harmless and no longer needed. A script whose name contains `speedupy` is not
+  treated as the user's. The default minimum time (`-mt`) caches nothing in a
+  small script.
 - **Server tests share state:** Redis database 0, the `speedupy` databases and
   the whole Memcached. They never run in parallel.
-- **Python:** the pinned requirements have wheels for Python 3.9 to 3.11 only.
-  `.python-version` pins 3.10, the version CI uses, because two tests in
-  `test_serializers/test_util.py` compare Python 3.10 bytecode and fail on 3.11.
+- **Python:** 3.11 to 3.15 are supported, and numpy, scipy and pandas have
+  other versions from 3.15 on: see "Python versions".
 - **Not collected by unittest:** unittest discovery skips `test/test_entities/`,
   which has no `__init__.py`. pytest collects it.
 - **Unraisable warnings:** the server storage tests define `__del__` that reads
@@ -196,42 +231,39 @@ it by running.
 
 ## Running the tests
 
-From the repository root, one command:
+The commands, the random order included, are in "Running locally" in
+[`CONTRIBUTING.md`](CONTRIBUTING.md#running-locally).
 
-```bash
-uv run pytest
-```
-
-It runs the tests that need no server, in a scratch directory, and writes nothing in the checkout (`.pytest_cache/` and
-`__pycache__/` are git-ignored). Pytest's own options work (`-q`, `-k`, `-m`):
-`test/conftest.py` trims `sys.argv` before any test module loads.
-
-- **Random order.** pytest-randomly shuffles the tests and prints its seed in the
-  header (`Using --randomly-seed=N`); the job summary of CI records it. To
-  rerun an order: `uv run pytest --randomly-seed=N`. A test that
-  passes only in a fixed order is a bug in the test: fix it, or open an issue
-  and note the number beside the module.
+`uv run pytest` runs the tests that need no server, in a scratch directory, and
+writes nothing in the checkout (`.pytest_cache/` and `__pycache__/` are
+git-ignored). Pytest's own options work (`-q`, `-k`, `-m`): `test/conftest.py`
+trims `sys.argv` before any test module loads.
 
 - **Markers.** `mysql`, `mongo`, `redis`, `memcached` and `native` come from the
   maps `MARKER_MAP` and `NATIVE_MAP` in `test/conftest.py`, not from the test
   files. A test class
   whose fixtures touch a server is marked as a whole, even for a test that does
   not use the server. A new test file that needs a server gets its entry there.
-- **Servers are opt-in.** `SPEEDUPY_TEST_SERVERS=1 uv run pytest` runs the server
-  tests too. It first probes the four servers and aborts naming the unreachable
-  ones: a missing server is an error, never a skip. These tests erase data (see
-  "Safety") and never run in parallel. Run them against the disposable
-  servers: see "Running the tests with servers" below.
-- **Native tests** run against the binaries of `native/lib/` for the running
+- **Servers are opt-in.** With `SPEEDUPY_TEST_SERVERS=1` a missing server is an
+  error, never a skip. These tests erase data (see "Safety"): see "Running the
+  tests with servers" below.
+- **Native tests** run against the binaries of `native_lib/` for the running
   platform. They are skipped, with the library and the platform in the reason
-  (`-rs`), only where that platform has no such library (MeowHash on arm64);
-  anywhere else a missing or wrong binary fails. A test names its libraries
-  (`a5hash`, `meow`, `museair`) in `NATIVE_MAP` in `test/conftest.py`, or with
-  `@pytest.mark.native("meow")`; an unknown name fails the test. The
+  (`-rs`), only where that platform has no such library (a platform outside
+  the five); anywhere else a missing or wrong binary fails. A test names its
+  libraries (`a5hash`, `museair`) in `NATIVE_MAP` in `test/conftest.py`, or
+  with `@pytest.mark.native("museair")`; an unknown name fails the test. The
   `native-platforms` job of CI runs the hash tests on Windows, macOS and Linux
-  arm64; the rest of the suite runs on Linux x86_64 only.
+  arm64; the `test` job runs the whole serverless suite on Linux x86_64,
+  Windows x64 and macOS arm64.
 - `uv run pytest --collect-only -q` touches no server, whatever the variable
   says. The count by what each test needs is in `RETROFIT.md`, "Baseline".
+
+**The README follows the parser.** `test/test_readme.py` compares the table
+under "Execution Options" of `README.md` with `build_parser()`, in both
+directions: option names and accepted values. The options of the parser group
+"Experimental options (beta)" stay out of the README (D8); the same test holds
+the list in `docs/experimental.md` to that group.
 
 ## End-to-end oracle
 
@@ -335,25 +367,12 @@ needs Docker. Setup reaches a server only for the storage it is asked to
 prepare (`-s`, default `file`), so an experiment that uses `file` or `sqlite`
 needs none.
 
-From the repository root, two commands:
-
-```bash
-docker compose --profile all up -d --wait
-SPEEDUPY_TEST_SERVERS=1 uv run pytest
-```
-
+The commands to start the servers, run the tests and remove the servers are in
+"With servers" in [`CONTRIBUTING.md`](CONTRIBUTING.md#with-servers).
 `compose.yaml` starts MySQL, MongoDB, Redis and Memcached, in the versions of
-the `Dockerfile`, with nothing persisted; `--wait` returns when their health
-checks pass. `docker compose --profile all down -v` removes them and leaves
-nothing behind. Each service has a profile of its own (`mysql`, `mongo`,
-`redis`, `memcached`), so a single server starts with `docker compose --profile
-redis up -d --wait`; a plain `docker compose up` starts none.
+the `Dockerfile`, with nothing persisted; a plain `docker compose up` starts
+none.
 
-- **A server already on the machine is protected.** The ports are the default
-  ones, bound to the loopback only, and compose refuses to start when one is
-  taken. Stop the local server first; never point the tests at it.
-- **Never in parallel.** The tests share Redis database 0, the `speedupy`
-  databases and the whole Memcached: one run at a time, and no `-n`.
 - **`localhost` may be `::1`.** The code reaches MongoDB, Redis and Memcached
   as `localhost`, and pymemcache tries only the first address it resolves to,
   so those three are bound to `[::1]` too.
@@ -365,14 +384,78 @@ redis up -d --wait`; a plain `docker compose up` starts none.
   items at once but `curr_items` drops only later. Read the keys back; do not
   count them with `stats()`.
 
+## Python versions
+
+The supported range is `requires-python` in `pyproject.toml`: Python 3.11 to
+3.15 (`>=3.11,<3.16`), on Linux, Windows and macOS (decision D10). A version is
+supported when CI runs it in a blocking job, so the upper bound never goes
+beyond what CI runs.
+
+**Two pins from 3.15 on.** No version of numpy or scipy has wheels for the whole
+range, so `[project] dependencies` pins each twice, with a `python_version`
+marker (single quotes); pandas, in the dev group, has two ranges. The pins live
+in `pyproject.toml` only: there is no `requirements.txt` (#176), and the server
+drivers are the extras of D7 (`[project.optional-dependencies]`), installed in
+`.venv` through the group `drivers`.
+
+**Cache keys.** `test_cache_keys.py` holds literal keys that every supported
+version must give. Some nested numpy values differ from what numpy 1 gave
+(#170).
+
+The range, or its floor, is stated in these places. They change together:
+
+- `requires-python` and `[tool.ruff] target-version` (the floor) in
+  `pyproject.toml`, and `uv.lock` (`uv lock`);
+- `check_python_version()` in `util.py`, with its tests in `test/test_util.py`;
+- `README.md` (the badge and "How to Install"; the command examples there and
+  in `docs/experimental.md` use the floor);
+- `.python-version` (the floor) and the `Dockerfile`;
+- every `python-version` of `ci.yml` and `native.yml`, the matrices of `test`
+  and `test-servers`, and, in the `security` job, `uv python install` and each
+  `--python`.
+
+In CI, `test` runs the floor and the highest version on `ubuntu-latest`,
+`windows-latest` and `macos-latest`, and the versions between them on Linux
+only. `test-servers` runs the floor and the highest version on Linux (it needs
+Docker). `native-platforms` runs the floor on the platforms of `native_lib/`
+that `test-servers` does not run on, and `native.yml` builds on the floor. The
+`-latest` labels move when GitHub moves them. To run the suite on a given
+version without touching `.venv`, with a version inside the range:
+`uv run --isolated --locked --python 3.15 pytest`.
+
+**Widening the range:**
+
+1. Check that every pin installs from wheels for each new version on the three
+   systems. A version that needs a newer pin gets one issue per dependency, and
+   one dependency is changed per step.
+2. In one commit, raise the upper bound of `requires-python` and of
+   `check_python_version()`, update the places above, and extend the Python
+   dimension of the matrices.
+3. Run pip-audit once per Python for which the lock resolves differently
+   (`resolution-markers` in `uv.lock`).
+4. Set the floors from the counts of the new run ("Tests" in
+   `CONTRIBUTING.md`).
+
 ## Formatting
 
 ruff owns the layout (`[tool.ruff]` in `pyproject.toml`), with LF line endings
 on every platform. The one commit that formatted the whole tree is listed in
 `.git-blame-ignore-revs`: GitHub skips it in blame, and locally `git config
 blame.ignoreRevsFile .git-blame-ignore-revs` does the same. The file names a
-SHA, so a pull request is integrated with a merge commit or a fast-forward,
-never a squash or a rebase.
+SHA, which constrains how a pull request is integrated: see "Branching model" in
+`CONTRIBUTING.md`.
+
+## Repository skills
+
+Procedures that repeat, in `.claude/skills/`. A skill is a procedure, not a
+logbook: it says what to do, and history stays in issues and pull requests. When
+a step turns out wrong, fix the skill.
+
+| Skill | Use it when |
+| :--- | :--- |
+| [`add-backend`](.claude/skills/add-backend/SKILL.md) | adding a storage, a hash or a memory architecture |
+| [`safe-refactor`](.claude/skills/safe-refactor/SKILL.md) | changing code: refactoring, fix, update or feature |
+| [`prove-candidate`](.claude/skills/prove-candidate/SKILL.md) | judging a suspected defect, or a change or dependency before adopting it |
 
 ## Retrofit
 
@@ -383,7 +466,7 @@ status table and the protocol to follow are in `RETROFIT.md`.
   work on one, read `RETROFIT.md` and follow "Protocol" there.
 - When you finish a retrofit task, tell the dev the next one without being
   asked: the task, the model, the effort, and whether to `/clear` first.
-- Do not run the server suite (`SPEEDUPY_TEST_SERVERS=1`) or `setup_exp/setup.py`
+- Do not run the server suite (`SPEEDUPY_TEST_SERVERS=1`) or `speedupy-setup`
   with a server storage before reading "Safety" here: both erase data in the
   database servers on localhost.
 - When a tool is missing on the machine (uv, Python, Docker, `gh`), do not

@@ -1,4 +1,4 @@
-"""Write native/manifest.json: where each binary of native/lib/ came from.
+"""Write native/manifest.json: where each binary of src/speedupy/native_lib/ came from.
 
 Usage: python native/manifest.py <run-url> <toolchain-dir>
 
@@ -8,7 +8,8 @@ manifest records, for each platform folder, its wheel platform tag and the
 toolchain, and for each binary its hash, its size, its sha256 and the source
 it was built from (submodule commit and wrapper). The workflow
 .github/workflows/native.yml runs this in its last job, from a checkout with
-the submodules, after downloading every platform's binaries into native/lib/.
+the submodules, after downloading every platform's binaries into
+src/speedupy/native_lib/.
 """
 
 import hashlib
@@ -19,9 +20,11 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
+# The binaries live inside the package, next to its modules (#176).
+LIBRARY_ROOT = ROOT / "src" / "speedupy" / "native_lib"
 
-# Folder of native/lib/ -> the platform tag of the wheel that would carry it
-# (the PyPI task of RETROFIT.md builds one wheel per folder).
+# Folder of native_lib/ -> the platform tag of the wheel that carries it (one
+# wheel per folder, #176).
 PLATFORM_TAGS = {
     "linux-x86_64": "manylinux_2_28_x86_64",
     "linux-aarch64": "manylinux_2_28_aarch64",
@@ -33,7 +36,6 @@ PLATFORM_TAGS = {
 # Library base name -> (hash name in SpeeduPy, submodule, wrapper)
 SOURCES = {
     "a5hash": ("a5hash", "native/vendor/a5hash", "native/src/a5hash_wrapper.c"),
-    "meow": ("meowhash", "native/vendor/meow_hash", "native/src/meow_wrapper.cpp"),
     "museair": ("museair", "native/vendor/museair", "native/museair/src/lib.rs"),
 }
 
@@ -70,9 +72,9 @@ def main(run_url, toolchain_dir):
         }
 
     platforms = {}
-    for folder in sorted((HERE / "lib").iterdir()):
+    for folder in sorted(LIBRARY_ROOT.iterdir()):
         if folder.name not in PLATFORM_TAGS:
-            sys.exit(f"native/lib/{folder.name}: not a known platform folder")
+            sys.exit(f"{LIBRARY_ROOT}/{folder.name}: not a known platform folder")
         toolchain = Path(toolchain_dir) / f"{folder.name}.txt"
         binaries = {}
         for binary in sorted(folder.iterdir()):
@@ -90,7 +92,7 @@ def main(run_url, toolchain_dir):
 
     missing = set(PLATFORM_TAGS) - set(platforms)
     if missing:
-        sys.exit(f"native/lib/ lacks {', '.join(sorted(missing))}")
+        sys.exit(f"{LIBRARY_ROOT} lacks {', '.join(sorted(missing))}")
 
     manifest = {
         "built_by": run_url,

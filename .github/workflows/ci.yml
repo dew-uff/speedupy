@@ -34,22 +34,16 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Install uv and Python 3.10
-        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+      - name: Install uv and Python 3.11
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
-          python-version: "3.10"
+          python-version: "3.11"
           enable-cache: true
 
       # pyproject.toml changed without `uv lock`: every `uv sync --locked`
       # would fail with a message about the lock, far from the cause.
       - name: Lock is up to date
         run: uv lock --check
-
-      # requirements.txt stays for users; its pins must equal the ones in
-      # [project.dependencies] (Task 3).
-      - name: Pins of requirements.txt and pyproject.toml agree
-        if: ${{ !cancelled() }}
-        run: uv run --no-project python .github/scripts/check-pins.py
 
       # --only-group dev: ruff alone, without the project's dependencies.
       - name: Format check
@@ -60,23 +54,86 @@ jobs:
         if: ${{ !cancelled() }}
         run: uv run --locked --only-group dev ruff check .
 
-  test:
-    # min-tests: floor for passed + skipped + xfailed + xpassed. Raise it in the
-    # pull request that adds tests; lower it only with the reason written in
-    # the pull request.
-    env:
-      MIN_TESTS: 581
+  # Static analysis of the code and audit of the locked dependencies. It needs no
+  # project environment and runs apart from the tests. Each check runs even when
+  # the one before it failed.
+  security:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      # setup-uv hands python-version to uv, which downloads that CPython even
-      # when the image has one (UV_MANAGED_PYTHON, at the top).
-      - name: Install uv and Python 3.10
-        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+      - name: Install uv
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
-          python-version: "3.10"
+          enable-cache: true
+
+      # pip-audit evaluates the markers of the lock with its own interpreter. The
+      # pins of numpy, scipy and pandas change at 3.15, so it runs on 3.11 and on
+      # 3.15: together they cover those pins on both sides.
+      - name: Install Python 3.11 and 3.15
+        run: uv python install 3.11 3.15
+
+      # Medium and high severity block. Third-party sources (native/vendor) are
+      # left out; our native code is not.
+      - name: Static analysis (bandit)
+        run: |
+          uv run --locked --python 3.11 --only-group security bandit -r . \
+            -x ./.venv,./test,./native/vendor,./docs,./htmlcov,./build -ll
+
+      # The runtime and dev dependencies, as uv.lock pins them. The `security`
+      # group itself is not exported.
+      - name: Export the lock
+        id: export
+        if: ${{ !cancelled() }}
+        run: |
+          uv export --locked --format requirements-txt --no-hashes \
+            --no-emit-project --output-file "$RUNNER_TEMP/requirements-audit.txt"
+
+      # --no-deps --disable-pip: the export already pins everything, so
+      # pip-audit resolves and installs nothing.
+      - name: Audit the lock, Python 3.11 (pip-audit)
+        if: ${{ !cancelled() && steps.export.outcome == 'success' }}
+        run: |
+          uv run --locked --python 3.11 --only-group security pip-audit \
+            --no-deps --disable-pip -r "$RUNNER_TEMP/requirements-audit.txt"
+
+      - name: Audit the lock, Python 3.15 (pip-audit)
+        if: ${{ !cancelled() && steps.export.outcome == 'success' }}
+        run: |
+          uv run --locked --python 3.15 --only-group security pip-audit \
+            --no-deps --disable-pip -r "$RUNNER_TEMP/requirements-audit.txt"
+
+  # The suite that needs no server: the lowest and the highest supported Python
+  # on the three operating systems, and every version between them on Linux.
+  test:
+    # min-tests: floor for passed + skipped + xfailed + xpassed, applied to each
+    # leg: the lowest count among the legs minus 2. The legs collect the same
+    # number today. Raise it in the pull request that adds tests; lower it only
+    # with the reason written in the pull request.
+    env:
+      MIN_TESTS: 620
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        python: ["3.11", "3.15"]
+        include:
+          - { os: ubuntu-latest, python: "3.12" }
+          - { os: ubuntu-latest, python: "3.13" }
+          - { os: ubuntu-latest, python: "3.14" }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # setup-uv hands python-version to uv, which downloads that CPython even
+      # when the image has one (UV_MANAGED_PYTHON, at the top), and prefers it
+      # to the one .python-version names.
+      - name: Install uv and Python ${{ matrix.python }}
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          python-version: ${{ matrix.python }}
           enable-cache: true
 
       # --locked: install exactly what uv.lock says, and fail instead of
@@ -101,10 +158,12 @@ jobs:
         if: ${{ !cancelled() && steps.sync.outcome == 'success' }}
         run: |
           bash .github/scripts/pytest-summary.sh pytest.log "$MIN_TESTS" \
-            "ubuntu-latest, 3.10" "uv sync --locked && uv run --no-sync pytest"
+            "${{ matrix.os }}, ${{ matrix.python }}" \
+            "uv run --isolated --locked --python ${{ matrix.python }} pytest"
 
+      # One report, from Linux on 3.11: artifact names are unique within a run.
       - name: Upload the coverage report
-        if: ${{ !cancelled() && steps.sync.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.sync.outcome == 'success' && matrix.os == 'ubuntu-latest' && matrix.python == '3.11' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: coverage
@@ -119,19 +178,26 @@ jobs:
   # on the loopback ports, and compose refuses to start if one is taken.
   test-servers:
     # min-tests: floor for passed + skipped + xfailed + xpassed of the whole
-    # run, servers included. Raise it in the pull request that adds tests; lower
-    # it only with the reason written in the pull request.
+    # run, servers included, applied to each leg: the lowest count among the legs
+    # minus 2. Raise it in the pull request that adds tests; lower it only with
+    # the reason written in the pull request.
     env:
-      MIN_TESTS: 776
+      MIN_TESTS: 815
+    # The lowest and the highest supported Python: the drivers and the pins
+    # differ between them.
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.15"]
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Install uv and Python 3.10
-        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+      - name: Install uv and Python ${{ matrix.python }}
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
-          python-version: "3.10"
+          python-version: ${{ matrix.python }}
           enable-cache: true
 
       - name: Install dependencies
@@ -154,8 +220,8 @@ jobs:
         if: ${{ !cancelled() && steps.sync.outcome == 'success' }}
         run: |
           bash .github/scripts/pytest-summary.sh pytest.log "$MIN_TESTS" \
-            "ubuntu-latest, 3.10, servers" \
-            "docker compose --profile all up -d --wait && SPEEDUPY_TEST_SERVERS=1 uv run pytest"
+            "ubuntu-latest, ${{ matrix.python }}, servers" \
+            "docker compose --profile all up -d --wait && SPEEDUPY_TEST_SERVERS=1 uv run --isolated --locked --python ${{ matrix.python }} pytest"
 
       - name: Server logs
         if: ${{ failure() && steps.servers.outcome != 'skipped' }}
@@ -165,20 +231,18 @@ jobs:
         if: ${{ failure() && steps.servers.outcome != 'skipped' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: compose-logs
+          name: compose-logs-${{ matrix.python }}
           path: compose.log
           if-no-files-found: ignore
 
-  # The native hashes on the platforms the other jobs do not run: the hash
-  # tests against the binaries of native/lib/ (issue #112). The rest of the
-  # suite runs on Linux x86_64 only. On arm64, MeowHash has no binary and its
-  # tests are skipped, so the count is the same on every platform.
+  # The native hashes on each platform of src/speedupy/native_lib/ that `test-servers` does
+  # not run on: the hash tests against the binaries (issue #112).
   native-platforms:
     # min-tests: floor for passed + skipped + xfailed + xpassed. Raise it in the
     # pull request that adds hash tests; lower it only with the reason written
     # in the pull request.
     env:
-      MIN_TESTS: 133
+      MIN_TESTS: 126
     strategy:
       fail-fast: false
       matrix:
@@ -188,10 +252,10 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Install uv and Python 3.10
-        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+      - name: Install uv and Python 3.11
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
-          python-version: "3.10"
+          python-version: "3.11"
           enable-cache: true
 
       - name: Install dependencies
@@ -208,8 +272,92 @@ jobs:
         if: ${{ !cancelled() && steps.sync.outcome == 'success' }}
         run: |
           bash .github/scripts/pytest-summary.sh pytest.log "$MIN_TESTS" \
-            "${{ matrix.runner }}, 3.10, native hashes" \
+            "${{ matrix.runner }}, 3.11, native hashes" \
             "uv run pytest test/test_execute_exp/test_services/test_hashes test/test_execute_exp/test_services/test_native_loading.py"
+
+  # The wheels (#176): each leg builds the six with .github/scripts/build-wheels.py,
+  # lets pip pick one among them in a fresh environment, and checks the
+  # installed package with .github/scripts/check-wheel.py, from outside the
+  # checkout: the wheel's tag, the four hashes (the two portable ones only, and
+  # the error that names the platform, in the generic wheel), and setup with a
+  # cached run. The Linux legs also check, with auditwheel, that the binaries
+  # meet the manylinux tag the wheel declares. The generic wheel runs in an
+  # Alpine container: musl, a platform outside the five, where pip can install
+  # no manylinux wheel.
+  wheels:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: ubuntu-latest, folder: linux-x86_64, auditwheel: "*-manylinux_*_x86_64.whl" }
+          - { runner: ubuntu-24.04-arm, folder: linux-aarch64, auditwheel: "*-manylinux_*_aarch64.whl" }
+          - { runner: windows-latest, folder: windows-amd64 }
+          - { runner: macos-15-intel, folder: macos-x86_64 }
+          - { runner: macos-latest, folder: macos-arm64 }
+          - { runner: ubuntu-latest, folder: generic, alpine: "python:3.11-alpine" }
+    runs-on: ${{ matrix.runner }}
+    env:
+      REFERENCE: test/test_execute_exp/test_services/test_hashes/native_reference_values.py
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install uv and Python 3.11
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          python-version: "3.11"
+          enable-cache: true
+
+      - name: Build the six wheels
+        run: uv run --no-project python .github/scripts/build-wheels.py dist
+
+      - name: Upload the wheels
+        if: ${{ matrix.folder == 'linux-x86_64' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: wheels
+          path: dist/*.whl
+          if-no-files-found: error
+
+      # auditwheel reports the most compatible tag the binaries allow; the
+      # declared tag must need a glibc at least as new.
+      - name: Check the manylinux tag (auditwheel)
+        if: ${{ matrix.auditwheel }}
+        run: |
+          set -o pipefail
+          wheel=$(ls dist/${{ matrix.auditwheel }})
+          uvx auditwheel@6.8.2 show "$wheel" | tee "$RUNNER_TEMP/auditwheel.txt"
+          uv run --no-project python .github/scripts/check-manylinux.py \
+            "$wheel" "$RUNNER_TEMP/auditwheel.txt"
+
+      - name: Install the wheel pip picks, and check it
+        if: ${{ !matrix.alpine }}
+        run: |
+          uv venv --seed --python 3.11 "$RUNNER_TEMP/venv"
+          if [ "$RUNNER_OS" = Windows ]; then
+            py="$RUNNER_TEMP/venv/Scripts/python.exe"
+          else
+            py="$RUNNER_TEMP/venv/bin/python"
+          fi
+          # Only the local wheels for speedupy itself, then its dependencies.
+          "$py" -m pip install --no-index --no-deps --find-links dist speedupy
+          "$py" -m pip install --find-links dist speedupy
+          cd "$RUNNER_TEMP"
+          "$py" -I "$GITHUB_WORKSPACE/.github/scripts/check-wheel.py" \
+            "${{ matrix.folder }}" "$GITHUB_WORKSPACE/native/manifest.json" \
+            "$GITHUB_WORKSPACE/$REFERENCE"
+
+      - name: Install the generic wheel in ${{ matrix.alpine }}, and check it
+        if: ${{ matrix.alpine }}
+        run: |
+          docker run --rm -v "$PWD:/w" -w /w -e REFERENCE "${{ matrix.alpine }}" sh -euc '
+            python -m venv /tmp/venv
+            /tmp/venv/bin/python -m pip install --no-index --no-deps --find-links dist speedupy
+            /tmp/venv/bin/python -m pip install --find-links dist speedupy
+            cd /tmp
+            /tmp/venv/bin/python -I /w/.github/scripts/check-wheel.py \
+              generic /w/native/manifest.json "/w/$REFERENCE"
+          '
 
   # Sends the report of `test` to the code quality view of GitHub, which shows
   # it in the pull request, and to qlty.sh, which draws the coverage badge of the
@@ -267,11 +415,11 @@ jobs:
   # to make that job blocking.
   ci-ok:
     if: always()
-    needs: [checks, test, test-servers, native-platforms]
+    needs: [checks, security, test, test-servers, native-platforms, wheels]
     runs-on: ubuntu-latest
     steps:
       - name: All required jobs passed
         if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
         run: |
-          echo "::error::checks=${{ needs.checks.result }} test=${{ needs.test.result }} test-servers=${{ needs.test-servers.result }} native-platforms=${{ needs.native-platforms.result }}"
+          echo "::error::checks=${{ needs.checks.result }} security=${{ needs.security.result }} test=${{ needs.test.result }} test-servers=${{ needs.test-servers.result }} native-platforms=${{ needs.native-platforms.result }} wheels=${{ needs.wheels.result }}"
           exit 1

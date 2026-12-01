@@ -3,11 +3,11 @@ import random
 import unittest
 from unittest.mock import Mock
 
-from execute_exp.entitites.CacheData import CacheData
-from execute_exp.services.retrieval_strategies.FunctionRetrieval import (
+from speedupy.execute_exp.entitites.CacheData import CacheData
+from speedupy.execute_exp.services.retrieval_strategies.FunctionRetrieval import (
     FunctionRetrieval,
 )
-from execute_exp.services.storages.Storage import Storage
+from speedupy.execute_exp.services.storages.Storage import Storage
 
 
 class TestFunctionRetrieval(unittest.TestCase):

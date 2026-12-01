@@ -3,24 +3,42 @@ and nothing else needs it (D7: the server backends are optional extras)."""
 
 import contextlib
 import importlib
+import importlib.metadata
 import os
 import sys
+import tomllib
 import unittest
+from pathlib import Path
 from unittest.mock import Mock, patch
 
-from execute_exp.services import factory
-from execute_exp.services.storages.FileSystemStorage import FileSystemStorage
-from setup_exp.services.environment_service import init_env
+from packaging.requirements import Requirement
+from packaging.utils import canonicalize_name
+from remove_paths import remove_paths
+
+from speedupy.execute_exp.services import factory
+from speedupy.execute_exp.services.storages.FileSystemStorage import FileSystemStorage
+from speedupy.setup_exp.services.environment_service import init_env
 
 # Database module -> (extra of the pip install, import roots of its driver).
 BACKENDS = {
-    "entities.MySQLDatabase": ("mysql", ("mysql",)),
-    "entities.MongoDatabase": ("mongo", ("pymongo", "gridfs")),
-    "entities.GridFSDatabase": ("mongo", ("pymongo", "gridfs")),
-    "entities.RedisDatabase": ("redis", ("redis",)),
-    "entities.MemcachedDatabase": ("memcached", ("pymemcache",)),
+    "speedupy.entities.MySQLDatabase": ("mysql", ("mysql",)),
+    "speedupy.entities.MongoDatabase": ("mongo", ("pymongo", "gridfs")),
+    "speedupy.entities.GridFSDatabase": ("mongo", ("pymongo", "gridfs")),
+    "speedupy.entities.RedisDatabase": ("redis", ("redis",)),
+    "speedupy.entities.MemcachedDatabase": ("memcached", ("pymemcache",)),
 }
 ALL_DRIVER_ROOTS = ("mysql", "pymongo", "gridfs", "redis", "pymemcache")
+# The memory architectures that need Memcached, and the module they share.
+MEMCACHED_ARCHITECTURES = [
+    f"speedupy.execute_exp.services.memory_architecures.{name}"
+    for name in (
+        "AbstractMemcachedArch",
+        "MemcachedWriteBackMemArch",
+        "MemcachedWriteThroughMemArch",
+    )
+]
+
+PYPROJECT = Path(__file__).resolve().parents[2] / "pyproject.toml"
 
 
 _ABSENT = object()
@@ -91,12 +109,53 @@ class TestMissingDrivers(unittest.TestCase):
         self.assertEqual({name: sys.modules.get(name) for name in BACKENDS}, before)
 
 
+def _distributions_of(roots):
+    """The installed distributions that provide the import ``roots``."""
+    provided = importlib.metadata.packages_distributions()
+    return {canonicalize_name(dist) for root in roots for dist in provided[root]}
+
+
+def _names(requirements):
+    return {canonicalize_name(Requirement(r).name) for r in requirements}
+
+
+class TestExtras(unittest.TestCase):
+    """The extras of pyproject.toml install exactly the drivers of BACKENDS."""
+
+    def setUp(self):
+        project = tomllib.loads(PYPROJECT.read_text(encoding="utf-8"))["project"]
+        self.extras = project.get("optional-dependencies", {})
+        self.dependencies = project["dependencies"]
+
+    def test_each_extra_installs_exactly_the_driver_of_its_backends(self):
+        expected = {}
+        for extra, roots in BACKENDS.values():
+            expected.setdefault(extra, set()).update(_distributions_of(roots))
+
+        for extra, distributions in expected.items():
+            with self.subTest(extra=extra):
+                self.assertEqual(_names(self.extras.get(extra, [])), distributions)
+
+    def test_all_installs_every_backend_extra_and_nothing_else(self):
+        backend_extras = {extra for extra, _roots in BACKENDS.values()}
+
+        self.assertEqual(set(self.extras), backend_extras | {"all"})
+        (requirement,) = (Requirement(r) for r in self.extras.get("all", [""]))
+        self.assertEqual(requirement.name, "speedupy")
+        self.assertEqual(requirement.extras, backend_extras)
+
+    def test_the_default_install_has_no_driver(self):
+        drivers = _distributions_of(ALL_DRIVER_ROOTS)
+
+        self.assertEqual(_names(self.dependencies) & drivers, set())
+
+
 class TestNoDriverNeededForTheDefaultInstall(unittest.TestCase):
     """The ``file`` and ``sqlite`` storages work with no server driver."""
 
     def setUp(self):
-        os.system("rm -rf .speedupy")
-        self.addCleanup(os.system, "rm -rf .speedupy")
+        remove_paths(".speedupy")
+        self.addCleanup(remove_paths, ".speedupy")
         # Hide the drivers, and drop the Database modules that already imported
         # them, so that importing one of them again would fail.
         hiding = drivers_hidden(ALL_DRIVER_ROOTS, forget=list(BACKENDS))
@@ -106,13 +165,41 @@ class TestNoDriverNeededForTheDefaultInstall(unittest.TestCase):
     def test_setup_with_the_file_and_sqlite_storages(self):
         for storage in ("file", "sqlite"):
             with self.subTest(storage=storage):
-                os.system("rm -rf .speedupy")
+                remove_paths(".speedupy")
                 init_env(storage)
                 self.assertTrue(os.path.isfile(".speedupy/speedupy.db"))
                 self.assertTrue(os.path.isdir(".speedupy/cache"))
 
         for module_name in BACKENDS:
             self.assertNotIn(module_name, sys.modules)
+
+    def test_execution_builds_each_memory_architecture_that_needs_no_server(self):
+        # #179: init_mem_arch() imported the Memcached architectures, and with
+        # them pymemcache, whatever --mem-arch was. They are forgotten too: an
+        # earlier test may have imported them with the driver present.
+        init_env("file")
+        expected = {
+            "0-dict": "ZeroDictMemArch",
+            "1-dict": "OneDictMemArch",
+            "2-dict": "OneDictOldDataOneDictNewDataMemArch",
+            "2-dict-fast": "OneDictAllDataOneDictNewDataMemArch",
+        }
+        for mem_arch, class_name in expected.items():
+            with self.subTest(mem_arch=mem_arch):
+                settings = Mock(
+                    mem_arch=[mem_arch],
+                    retrieval_strategy=["lazy"],
+                    retrieval_exec_mode=["sequential"],
+                    storage=["file"],
+                    serializer=["pickle"],
+                )
+                with (
+                    drivers_hidden((), forget=MEMCACHED_ARCHITECTURES),
+                    patch.object(factory, "SpeeduPySettings", return_value=settings),
+                ):
+                    mem_arch_object = factory.init_mem_arch()
+
+                self.assertEqual(type(mem_arch_object).__name__, class_name)
 
     def test_execution_builds_the_file_storage(self):
         settings = Mock(storage=["file"], serializer=["pickle"])
@@ -126,6 +213,9 @@ class TestNoDriverNeededForTheDefaultInstall(unittest.TestCase):
         settings = Mock(storage=["sqlite"], serializer=["pickle"])
         with patch.object(factory, "SpeeduPySettings", return_value=settings):
             storage = factory._init_storage()
+        # Runs before the removal that setUp registered: Windows does not remove
+        # an open database file.
+        self.addCleanup(storage._SQLiteStorage__local.db_connection.close_connection)
 
         self.assertEqual(type(storage).__name__, "SQLiteStorage")
 

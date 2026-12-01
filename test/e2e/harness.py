@@ -1,9 +1,10 @@
 """End-to-end oracle harness: a script prints the same with the cache or without.
 
 The harness runs one script of ``corpus/`` the way a user would. It builds a
-fresh experiment directory, makes the checkout reachable there as
-``speedupy/`` (setup injects ``from speedupy.speedupy import ...``), copies the
-script, runs setup, then runs the script three times as a process:
+fresh experiment directory, copies the script and runs ``speedupy-setup``
+there. SpeeduPy comes from the environment the tests run in, where the project
+is installed (``uv sync``): the experiment holds no copy or link of the
+checkout. Then it runs the script three times as a process:
 
 1. ``--exec-mode no-cache``: the reference;
 2. ``--exec-mode manual -mt 0 -s <storage>``: fills the cache;
@@ -33,19 +34,19 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
-CHECKOUT = Path(__file__).resolve().parents[2]
 CORPUS_DIR = Path(__file__).resolve().parent / "corpus"
 STORAGES = ("sqlite", "file")
 TIMEOUT_SECONDS = 120
 
 CACHED_ARGS = ("--exec-mode", "manual", "-mt", "0")
 
-# The block Profiler.report() prints, anchored at the end of stdout.
+# The block Profiler.report() prints, anchored at the end of stdout. Its lines
+# end in "\r\n" on Windows.
 _PROFILER_BLOCK = re.compile(
-    rb"^-+ Profiler -+\n(?P<body>.*?)^-+\n\Z", re.DOTALL | re.MULTILINE
+    rb"^-+ Profiler -+\r?\n(?P<body>.*?)^-+\r?\n\Z", re.DOTALL | re.MULTILINE
 )
-_CALLS = re.compile(rb"^Number of calls to @deterministic: (\d+)$", re.MULTILINE)
-_HITS = re.compile(rb"^Number of cache hits: (\d+)$", re.MULTILINE)
+_CALLS = re.compile(rb"^Number of calls to @deterministic: (\d+)\r?$", re.MULTILINE)
+_HITS = re.compile(rb"^Number of cache hits: (\d+)\r?$", re.MULTILINE)
 
 
 @dataclass(frozen=True)
@@ -83,9 +84,24 @@ def _env() -> dict:
     return env
 
 
+def _speedupy_setup() -> str:
+    """The ``speedupy-setup`` of the environment the tests run in."""
+    found = shutil.which("speedupy-setup", path=str(Path(sys.executable).parent))
+    if found is None:
+        raise AssertionError(
+            f"speedupy-setup is not installed next to {sys.executable}: run uv sync"
+        )
+    return found
+
+
 def _python(args, cwd: Path) -> Run:
+    return _run([sys.executable], args, cwd)
+
+
+def _run(command, args, cwd: Path) -> Run:
+    """Run ``command`` with ``args``; the Run records ``args`` only."""
     completed = subprocess.run(
-        [sys.executable, *args],
+        [*command, *args],
         cwd=cwd,
         env=_env(),
         capture_output=True,
@@ -101,9 +117,8 @@ def prepare_experiment(script: str, storage: str, base_dir: Path) -> Path:
         raise ValueError(f"{script}: setup ignores a script named *speedupy*")
     exp_dir = base_dir / "experiment"
     exp_dir.mkdir()
-    (exp_dir / "speedupy").symlink_to(CHECKOUT, target_is_directory=True)
     shutil.copyfile(CORPUS_DIR / script, exp_dir / script)
-    setup = _python(["speedupy/setup_exp/setup.py", "-s", storage, script], exp_dir)
+    setup = _run([_speedupy_setup()], ["-s", storage, script], exp_dir)
     if setup.returncode != 0:
         raise AssertionError(f"setup failed:\n{setup.describe()}")
     return exp_dir

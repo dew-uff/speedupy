@@ -1,6 +1,6 @@
 name: Native hashes
 
-# Builds the native hash libraries (a5hash, MeowHash, MuseAir) of the five
+# Builds the native hash libraries (a5hash, MuseAir) of the five
 # platforms, checks each one against the reference values on its own system,
 # and uploads them with their manifest as the `native-binaries` artifact.
 # Nothing is committed here: whoever rebuilds the binaries downloads the
@@ -68,13 +68,13 @@ jobs:
               . "$HOME/.cargo/env"
               native/build.sh "${{ matrix.platform }}"
               echo "image: ${{ matrix.image }}" >> "native/build/${{ matrix.platform }}.txt"
-              chown -R "$HOST_UID:$HOST_GID" native/lib native/build native/museair/target
+              chown -R "$HOST_UID:$HOST_GID" src/speedupy/native_lib native/build native/museair/target
             '
 
-      - name: Install uv and Python 3.10
-        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+      - name: Install uv and Python 3.11
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
-          python-version: "3.10"
+          python-version: "3.11"
 
       - name: Check against the reference values
         run: uv run --no-project python native/check.py "${{ matrix.platform }}"
@@ -84,7 +84,7 @@ jobs:
         with:
           name: native-${{ matrix.platform }}
           path: |
-            native/lib/${{ matrix.platform }}/
+            src/speedupy/native_lib/${{ matrix.platform }}/
             native/build/${{ matrix.platform }}.txt
           if-no-files-found: error
 
@@ -107,10 +107,10 @@ jobs:
       - name: Build
         run: native/build.sh "${{ matrix.platform }}"
 
-      - name: Install uv and Python 3.10
-        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+      - name: Install uv and Python 3.11
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
-          python-version: "3.10"
+          python-version: "3.11"
 
       - name: Check against the reference values
         run: uv run --no-project python native/check.py "${{ matrix.platform }}"
@@ -120,7 +120,7 @@ jobs:
         with:
           name: native-${{ matrix.platform }}
           path: |
-            native/lib/${{ matrix.platform }}/
+            src/speedupy/native_lib/${{ matrix.platform }}/
             native/build/${{ matrix.platform }}.txt
           if-no-files-found: error
 
@@ -141,10 +141,10 @@ jobs:
           Enter-VsDevShell -VsInstallPath $vs -SkipAutomaticLocation -DevCmdArguments "-arch=x64 -host_arch=x64"
           ./native/build.ps1
 
-      - name: Install uv and Python 3.10
-        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+      - name: Install uv and Python 3.11
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
-          python-version: "3.10"
+          python-version: "3.11"
 
       - name: Check against the reference values
         shell: bash
@@ -155,13 +155,13 @@ jobs:
         with:
           name: native-windows-amd64
           path: |
-            native/lib/windows-amd64/
+            src/speedupy/native_lib/windows-amd64/
             native/build/windows-amd64.txt
           if-no-files-found: error
 
   # Gathers the five platforms and writes native/manifest.json. The artifact
-  # `native-binaries` holds native/lib/ and native/manifest.json, laid out as
-  # in the repository.
+  # `native-binaries` holds src/speedupy/native_lib/ and native/manifest.json,
+  # laid out as in the repository.
   manifest:
     needs: [linux, macos, windows]
     runs-on: ubuntu-24.04
@@ -177,21 +177,22 @@ jobs:
           pattern: native-*
           path: downloaded
 
-      # Each artifact keeps the paths below the common root of its files:
-      # downloaded/native-<platform>/{lib/<platform>/..., build/<platform>.txt}.
+      # Each artifact keeps the paths below the common root of its files, the
+      # root of the repository: downloaded/native-<platform>/{
+      # src/speedupy/native_lib/<platform>/..., native/build/<platform>.txt}.
       - name: Lay the binaries out as in the repository
         run: |
-          mkdir -p native/lib native/build
+          mkdir -p src/speedupy/native_lib native/build
           for dir in downloaded/native-*; do
-            cp -R "$dir"/lib/* native/lib/
-            cp "$dir"/build/*.txt native/build/
+            cp -R "$dir"/src/speedupy/native_lib/* src/speedupy/native_lib/
+            cp "$dir"/native/build/*.txt native/build/
           done
-          find native/lib -type f | sort
+          find src/speedupy/native_lib -type f | sort
 
-      - name: Install uv and Python 3.10
-        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+      - name: Install uv and Python 3.11
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
-          python-version: "3.10"
+          python-version: "3.11"
 
       - name: Write the manifest
         run: |
@@ -204,6 +205,6 @@ jobs:
         with:
           name: native-binaries
           path: |
-            native/lib/
+            src/speedupy/native_lib/
             native/manifest.json
           if-no-files-found: error

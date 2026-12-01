@@ -3,26 +3,28 @@ import hashlib
 import importlib
 import json
 import sys
+from pathlib import Path
 from unittest.mock import patch
 
 import pytest
 
-from execute_exp.services.factory import get_hash
-from execute_exp.services.hashes import native
-from execute_exp.services.hashes.MD5Hash import MD5Hash
-from execute_exp.services.hashes.XXHashHash import XXHashHash
+from speedupy.execute_exp.services.factory import get_hash
+from speedupy.execute_exp.services.hashes import native
+from speedupy.execute_exp.services.hashes.MD5Hash import MD5Hash
+from speedupy.execute_exp.services.hashes.XXHashHash import XXHashHash
 
 NATIVE_HASHES = [
-    ("execute_exp.services.hashes.MeowHash", "MeowHash", "meowhash"),
-    ("execute_exp.services.hashes.A5Hash", "A5Hash", "a5hash"),
+    ("speedupy.execute_exp.services.hashes.A5Hash", "A5Hash", "a5hash"),
     (
-        "execute_exp.services.hashes.MuseairBFastHash",
+        "speedupy.execute_exp.services.hashes.MuseairBFastHash",
         "MuseairBFastHash",
         "museair",
     ),
 ]
 
-MANIFEST = native.LIBRARY_ROOT.parent / "manifest.json"
+# The manifest stays in the checkout, with the sources and the build; the
+# binaries it describes are in the package (native.LIBRARY_ROOT).
+MANIFEST = Path(__file__).resolve().parents[3] / "native" / "manifest.json"
 
 
 @pytest.fixture(autouse=True)
@@ -42,7 +44,7 @@ def no_native_libraries():
 
 @pytest.fixture
 def settings():
-    with patch("execute_exp.services.factory.SpeeduPySettings") as settings:
+    with patch("speedupy.execute_exp.services.factory.SpeeduPySettings") as settings:
         settings().serializer = ["pickle"]
         yield settings()
 
@@ -152,22 +154,36 @@ def test_the_library_is_loaded_from_the_platform_folder(system, machine, path):
     cdll.assert_called_once_with(str(native.LIBRARY_ROOT / path))
 
 
-@pytest.mark.parametrize("machine", ["arm64", "aarch64"])
-def test_meowhash_on_arm64_names_the_hash_and_the_platform(machine):
-    system = "darwin" if machine == "arm64" else "linux"
-    a, b, c = _on(system, machine)
-    with a, b, c, patch.object(ctypes, "CDLL") as cdll:
-        with pytest.raises(ImportError, match="meowhash.*-a(rm|arch)64.*x86_64 only"):
-            native.load_native_library("meow", "meowhash")
-    cdll.assert_not_called()
-
-
 def test_a_platform_outside_the_five_names_the_hash_and_the_platform():
     a, b, c = _on("freebsd14", "amd64")
     with a, b, c, patch.object(ctypes, "CDLL") as cdll:
         with pytest.raises(ImportError, match=r"a5hash.*freebsd14-amd64 \(64-bit\)"):
             native.load_native_library("a5hash", "a5hash")
     cdll.assert_not_called()
+
+
+@pytest.mark.parametrize("library", ["a5hash", "museair"])
+def test_an_installation_without_binaries_names_the_hash_and_the_platform(
+    tmp_path, library
+):
+    # The generic wheel (py3-none-any) carries no native_lib/: pip installs it
+    # where no platform wheel fits, such as Linux with musl, which still reads
+    # as linux-x86_64 here.
+    a, b, c = _on("linux", "x86_64")
+    with (
+        a,
+        b,
+        c,
+        patch.object(native, "LIBRARY_ROOT", tmp_path / "native_lib"),
+        patch.object(ctypes, "CDLL") as cdll,
+    ):
+        with pytest.raises(ImportError) as error:
+            native.load_native_library(library, library)
+    cdll.assert_not_called()
+    message = str(error.value)
+    assert f"The hash {library} is not available on linux-x86_64" in message
+    assert "this installation of SpeeduPy has no native binaries" in message
+    assert "md5 and xxhash work on every platform" in message
 
 
 def test_the_manifest_lists_the_five_platforms_and_their_libraries():

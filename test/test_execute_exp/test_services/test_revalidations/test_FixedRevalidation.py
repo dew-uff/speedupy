@@ -1,14 +1,16 @@
 import unittest
 from unittest.mock import patch
 
-from execute_exp.entitites.FunctionCallProv import FunctionCallProv
-from execute_exp.services.revalidations.FixedRevalidation import FixedRevalidation
+from speedupy.execute_exp.entitites.FunctionCallProv import FunctionCallProv
+from speedupy.execute_exp.services.revalidations.FixedRevalidation import (
+    FixedRevalidation,
+)
 
 
 class TestFixedRevalidation(unittest.TestCase):
     def setUp(self):
-        self.get_function_call_prov_entry_namespace = "execute_exp.services.revalidations.AbstractRevalidation.DataAccess.get_function_call_prov_entry"
-        self.create_or_update_function_call_prov_entry_namespace = "execute_exp.services.revalidations.AbstractRevalidation.DataAccess.create_or_update_function_call_prov_entry"
+        self.get_function_call_prov_entry_namespace = "speedupy.execute_exp.services.revalidations.AbstractRevalidation.DataAccess.get_function_call_prov_entry"
+        self.create_or_update_function_call_prov_entry_namespace = "speedupy.execute_exp.services.revalidations.AbstractRevalidation.DataAccess.create_or_update_function_call_prov_entry"
 
     def test_calculate_next_revalidation(self):
         with patch(

@@ -1,13 +1,15 @@
 """pytest harness for SpeeduPy: safe by default.
 
-This file lives in ``test/`` and ``test/`` never gains an ``__init__.py``.
-A conftest at the repository root would be imported as ``speedupy.conftest``
-(the root is a package), and ``from speedupy import ...`` would then break.
+This file lives in ``test/``, which has no ``__init__.py``: pytest puts
+``test/`` on ``sys.path``, and the tests import their helpers
+(``remove_paths``, ``test_helpers``) by name. SpeeduPy is imported from the
+installed package (``src/speedupy/``, which ``uv sync`` installs in editable
+mode), never from the root of the checkout, which is not on ``sys.path``.
 
 What it does, and why:
 
 1. ``sys.argv`` is trimmed when this file is imported, before any test module
-   loads. ``speedupy.py`` parses ``sys.argv`` at import, so any pytest option
+   loads. ``speedupy.speedupy`` parses ``sys.argv`` at import, so any pytest option
    (``-q``, ``-k``, ``-m``) would otherwise make argparse exit with status 2.
 2. The session runs in a fresh scratch directory. The paths in
    ``constants.py`` are relative, so ``.speedupy/`` and the scripts the tests
@@ -19,12 +21,11 @@ What it does, and why:
    naming the unreachable ones: a missing server is an error, never a skip.
    The probe is skipped under ``--collect-only``, which touches no server.
 5. A test marked ``native`` needs the native libraries it names (``NATIVE_MAP``
-   below, or ``@pytest.mark.native("meow")`` on the test): "a5hash", "meow" or
-   "museair", the libraries of ``native/lib/``. It is skipped, with the library
-   and the platform in the reason, only where ``native/lib/`` has no such
-   library for the running platform (MeowHash on arm64, any of them outside
-   the five platforms). Where it has one, the test runs: a missing or broken
-   file is a failure.
+   below, or ``@pytest.mark.native("museair")`` on the test): "a5hash" or
+   "museair", the libraries of ``src/speedupy/native_lib/``. It is skipped,
+   with the library and the platform in the reason, only where there is no such
+   library for the running platform (any platform outside the five). Where it
+   has one, the test runs: a missing or broken file is a failure.
 6. The process state a test may leave behind is restored after every test, so
    that no test depends on another and the order can be random (Task 8): the
    instances of the ``SingletonMeta`` classes and their attributes,
@@ -42,7 +43,7 @@ from pathlib import Path
 
 import pytest
 
-from SingletonMeta import SingletonMeta
+from speedupy.SingletonMeta import SingletonMeta
 
 # Must stay first: nothing below may import a module that builds SpeeduPySettings.
 sys.argv = sys.argv[:1]
@@ -93,11 +94,10 @@ MARKER_MAP = {
     ),
 }
 
-# Path relative to ``test/`` -> the native libraries (of ``native/lib/``) the
+# Path relative to ``test/`` -> the native libraries (of ``native_lib/``) the
 # tests below it need. Same keys as ``MARKER_MAP``.
 NATIVE_MAP = {
     "test_execute_exp/test_services/test_hashes/test_A5Hash.py": ("a5hash",),
-    "test_execute_exp/test_services/test_hashes/test_MeowHash.py": ("meow",),
     "test_execute_exp/test_services/test_hashes/test_MuseairBFastHash.py": ("museair",),
 }
 
@@ -135,29 +135,8 @@ def _markers_of(item):
         yield from markers
 
 
-class _RootIsNotAPackage:
-    """Collect the repository root as a plain directory, never as a package.
-
-    The root has an ``__init__.py``, so pytest would make it a ``Package``. Its
-    setup imports that file and prepends the *parent* of the checkout to
-    ``sys.path``. From then on ``importlib.reload(speedupy)`` finds the package
-    ``speedupy/__init__.py`` (empty) before ``speedupy.py``, and the reload no
-    longer redefines anything. This is a plugin object, not a hook of this file,
-    because a conftest only applies to the directories below it.
-    """
-
-    @pytest.hookimpl(tryfirst=True)
-    def pytest_collect_directory(self, path, parent):
-        if path == parent.config.rootpath:
-            return pytest.Dir.from_parent(parent, path=path)
-        return None
-
-
 def pytest_configure(config):
     global _scratch_dir
-    config.pluginmanager.register(
-        _RootIsNotAPackage(), "speedupy-root-is-not-a-package"
-    )
     _scratch_dir = tempfile.mkdtemp(prefix="speedupy-tests-")
     os.chdir(_scratch_dir)
 
@@ -247,7 +226,7 @@ def pytest_terminal_summary(terminalreporter):
 def pytest_runtest_setup(item):
     # Imported here: the module must not load before sys.argv is trimmed, and
     # it imports nothing that builds SpeeduPySettings.
-    from execute_exp.services.hashes import native
+    from speedupy.execute_exp.services.hashes import native
 
     names = [name for marker in item.iter_markers("native") for name in marker.args]
     known = {lib for libs in native.PLATFORM_LIBRARIES.values() for lib in libs}
@@ -262,5 +241,5 @@ def pytest_runtest_setup(item):
     missing = [name for name in names if not native.is_available(name)]
     if missing:
         pytest.skip(
-            f"native/lib/ has no {', '.join(missing)} for {native.platform_name()}"
+            f"native_lib/ has no {', '.join(missing)} for {native.platform_name()}"
         )

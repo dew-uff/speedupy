@@ -1,12 +1,17 @@
+import inspect
 import os
+import pickle
 import unittest
+import warnings
+from pathlib import Path
 from typing import Dict
+from unittest.mock import Mock
 
-from constants import Constants
-from execute_exp.entitites.CacheData import CacheData
-from execute_exp.services.serializers.Serializer import Serializer
-from execute_exp.services.storages.FileSystemStorage import FileSystemStorage
-from execute_exp.services.storages.Storage import Storage
+from speedupy.constants import Constants
+from speedupy.execute_exp.entitites.CacheData import CacheData
+from speedupy.execute_exp.services.serializers.Serializer import Serializer
+from speedupy.execute_exp.services.storages.FileSystemStorage import FileSystemStorage
+from speedupy.execute_exp.services.storages.Storage import Storage
 from test_execute_exp.test_services.test_storages.AbstractStorageTest import (
     AbstractStorageTest,
 )
@@ -56,3 +61,26 @@ class TestFileSystemStorage(AbstractStorageTest, unittest.TestCase):
         file_path = os.path.join(folder_path, func_hash)
         with open(file_path, "wb") as f:
             self.serializer.dump(func_return, f)
+
+    def test_get_cached_data_of_a_function_keeps_what_was_read_before_an_unreadable_file(
+        self,
+    ):
+        self.manually_cache_a_record("func_call_hash1", 1, func_name="f1")
+        self.manually_cache_a_record("func_call_hash2", 2, func_name="f1")
+        # The first file read is fine, the second one is not, whatever the order.
+        self.serializer.deserialize_from_file = Mock(
+            side_effect=[1, pickle.UnpicklingError("truncated file")]
+        )
+
+        data = self.storage.get_cached_data_of_a_function("f1")
+
+        self.assertEqual([entry.output for entry in data.values()], [1])
+
+
+class TestFileSystemStorageSource(unittest.TestCase):
+    def test_the_module_compiles_without_warnings(self):
+        # Python 3.14 and later warn of a return inside finally (#172).
+        path = Path(inspect.getfile(FileSystemStorage))
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")
+            compile(path.read_bytes(), str(path), "exec")

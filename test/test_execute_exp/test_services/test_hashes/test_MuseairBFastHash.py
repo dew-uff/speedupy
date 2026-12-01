@@ -1,7 +1,7 @@
 import unittest
 from unittest.mock import Mock
 
-from execute_exp.services.hashes.MuseairBFastHash import MuseairBFastHash
+from speedupy.execute_exp.services.hashes.MuseairBFastHash import MuseairBFastHash
 
 
 class TestMuseairBFastHash(unittest.TestCase):

@@ -15,8 +15,11 @@ ACCENTED = re.compile(
     "[%s-%s%s-%s%s-%s]" % tuple(chr(c) for c in (0xC0, 0xD6, 0xD8, 0xF6, 0xF8, 0x17F))
 )
 
-# path -> reason the accented letters are legitimate. Empty on purpose.
-ALLOWLIST: dict[str, str] = {}
+# path -> reason the accented letters are legitimate.
+ALLOWLIST: dict[str, str] = {
+    "CITATION.cff": "the authors' names, as they write them",
+    "test/test_citation.py": "the authors' names, as CITATION.cff writes them",
+}
 
 
 def _tracked_files():

@@ -1,9 +1,9 @@
 # Native hashes: how to rebuild the binaries
 
-The binaries of `a5hash`, `meowhash` and `museair` are versioned in
-`native/lib/`, one folder per platform, so a plain clone of SpeeduPy runs all
-six hashes. This page is for the rare change that needs new binaries. The
-design (why the binaries are here, the platforms, the validation, the
+The binaries of `a5hash` and `museair` are versioned inside the package, in
+`src/speedupy/native_lib/`, one folder per platform, so an install from a plain
+clone of SpeeduPy runs all four hashes. This
+page is for the rare change that needs new binaries. The design (why the binaries are here, the platforms, the validation, the
 packaging) is `docs/native-hashes.md`. Every path and command below is from
 the root of the repository.
 
@@ -34,17 +34,16 @@ tests or the documents does not.
 ## The submodules, in two minutes
 
 A submodule is a folder of this repository that is another git repository,
-pinned at one commit. `native/vendor/a5hash`, `native/vendor/meow_hash` and
-`native/vendor/museair` are the original repositories of the three hashes.
-This repository stores only which commit each one is at (`.gitmodules` holds
-their addresses).
+pinned at one commit. `native/vendor/a5hash` and `native/vendor/museair` are
+the original repositories of the two hashes. This repository stores only which
+commit each one is at (`.gitmodules` holds their addresses).
 
-A plain `git clone` leaves the three folders empty. That is enough to run and
-change SpeeduPy, because the binaries are in `native/lib/`. Only a rebuild
+A plain `git clone` leaves the two folders empty. That is enough to run and
+change SpeeduPy, because the binaries are in `src/speedupy/native_lib/`. Only a rebuild
 needs the sources:
 
 ```bash
-git submodule update --init        # in an existing clone: fetch the three, at the pinned commits
+git submodule update --init        # in an existing clone: fetch the two, at the pinned commits
 git clone --recurse-submodules ... # or clone with them from the start
 git submodule status               # the pinned commit of each one
 ```
@@ -72,28 +71,29 @@ no compiler.
    checks every binary against the reference values on its own system
    (`native/check.py`); a value that differs fails the job. Follow it with
    `gh run watch <run-id>`.
-5. **Download the artifact** `native-binaries` of that run. It holds `lib/`
-   and `manifest.json`, laid out as in `native/`. Take the run of your last
-   commit, and remove the old files first, since `gh run download` does not
-   overwrite:
+5. **Download the artifact** `native-binaries` of that run. It holds
+   `src/speedupy/native_lib/` and `native/manifest.json`, laid out as in the
+   repository. Take the run of your last commit, and remove the old files
+   first, since `gh run download` does not overwrite:
 
    ```bash
    git rev-parse HEAD                                    # the commit the run must show
    gh run list --workflow native.yml --branch issue_<N> --status success \
      --json databaseId,headSha --limit 5                 # the run id of that commit
-   rm -rf native/lib native/manifest.json
-   gh run download <run-id> -n native-binaries -D native
+   rm -rf src/speedupy/native_lib native/manifest.json
+   gh run download <run-id> -n native-binaries -D .
    ```
 
 6. **Check locally:** `uv run pytest`. The reference-value tests run against
    the binaries of your platform, and a test compares every file of
-   `native/lib/` with the sha256 of the manifest.
-7. **Commit** `native/lib/` and `native/manifest.json` together, in a commit
+   `src/speedupy/native_lib/` with the sha256 of the manifest.
+7. **Commit** `src/speedupy/native_lib/` and `native/manifest.json` together, in a commit
    of their own whose message names the run
    (`Issue(#N): Rebuild the native binaries` and the run's address). This
    commit does not start the workflow again. The `native-platforms` job of CI
    runs the hash tests on Windows, macOS and Linux arm64 with the committed
-   binaries.
+   binaries, and the `wheels` job builds the wheels from them (see "In the
+   wheels" below).
 8. **Pull request** as usual. Say why the binaries were rebuilt; when a
    submodule moved, give the old and the new value of one reference input.
 
@@ -103,11 +103,22 @@ are the test of a rebuild: they pass before it and must pass after it. A
 rebuild at the same commits adds no test; a change of behaviour in a wrapper
 comes with one, as any production change does (`AGENTS.md`).
 
+**In the wheels.** `.github/scripts/build-wheels.py` puts each folder of
+`src/speedupy/native_lib/` in the wheel of its platform, with `native/NOTICE`
+beside the binaries, under the platform tag the manifest gives the folder
+(`PLATFORM_TAGS` in `native/manifest.py`); the generic wheel carries none
+(`docs/native-hashes.md`, "Packaging"). It refuses a binary whose sha256 is
+not the manifest's. On the two Linux platforms, the `wheels` job of CI checks
+with `auditwheel show` that the binaries need no newer glibc than the tag
+declares (`manylinux_2_28`). A newer toolchain or `manylinux` image can raise
+that need: then the check fails, and the tag in `native/manifest.py` changes
+in the same pull request, with the reason. A new platform needs its tag there
+and a leg in the `wheels` job.
+
 ## Moving a submodule
 
 The new commit changes the values, so the workflow's check fails on every
-platform that builds that hash (MeowHash only on the three x86_64 ones) and
-the run uploads no binary. That failure is how the new values are obtained:
+platform and the run uploads no binary. That failure is how the new values are obtained:
 
 1. Move the submodule and record the new commit:
 
@@ -147,7 +158,7 @@ submodule. They are never edited to make a failing build pass.
 ## Building locally, to try a change
 
 To see whether a change compiles before pushing, on Linux or macOS with a C
-and a C++ compiler and rustup:
+compiler and rustup:
 
 ```bash
 native/build.sh macos-arm64      # or linux-x86_64, linux-aarch64, macos-x86_64
@@ -157,6 +168,7 @@ uv run python native/check.py macos-arm64
 On Windows, from a Developer PowerShell for Visual Studio (x64):
 `native/build.ps1`, then `uv run python native/check.py windows-amd64`.
 
-These write into `native/lib/<platform>/`. Do not commit what they produce:
-restore the versioned files with `git checkout native/lib` and let the
+These write into `src/speedupy/native_lib/<platform>/`. Do not commit what
+they produce: restore the versioned files with
+`git checkout src/speedupy/native_lib` and let the
 workflow build the binaries that go into the repository.

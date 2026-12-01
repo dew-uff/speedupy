@@ -1,11 +1,13 @@
 import random
 import unittest
 
-from execute_exp.entitites.FunctionCallProv import FunctionCallProv
-from execute_exp.entitites.Metadata import Metadata
-from execute_exp.services.execution_modes.AccurateMode import AccurateMode
-from execute_exp.services.serializers.CloudpickleSerializer import CloudpickleSerializer
-from execute_exp.services.serializers.PickleSerializer import PickleSerializer
+from speedupy.execute_exp.entitites.FunctionCallProv import FunctionCallProv
+from speedupy.execute_exp.entitites.Metadata import Metadata
+from speedupy.execute_exp.services.execution_modes.AccurateMode import AccurateMode
+from speedupy.execute_exp.services.serializers.CloudpickleSerializer import (
+    CloudpickleSerializer,
+)
+from speedupy.execute_exp.services.serializers.PickleSerializer import PickleSerializer
 
 
 class TestAccurateMode(unittest.TestCase):
@@ -15,7 +17,7 @@ class TestAccurateMode(unittest.TestCase):
         self.fc_prov = FunctionCallProv(
             None, None, None, None, None, None, None, None, None, None, None, None, None
         )
-        self.get_function_call_prov_entry_namespace = "execute_exp.services.execution_modes.AccurateMode.DataAccess.get_function_call_prov_entry"
+        self.get_function_call_prov_entry_namespace = "speedupy.execute_exp.services.execution_modes.AccurateMode.DataAccess.get_function_call_prov_entry"
 
     def test_func_call_can_be_cached_when_func_has_one_output(self):
         self.fc_prov._FunctionCallProv__outputs = {self.serializer.dumps(1): 12}

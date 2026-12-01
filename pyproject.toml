@@ -5,35 +5,78 @@ description = "Speeds up scripts by memoizing pure functions with a persistent c
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
-# D6: every pin installs from wheels on 3.10 and 3.11 only.
-requires-python = ">=3.10,<3.12"
+# D10: 3.11 to 3.15. The upper bound never goes beyond what CI runs ("Python
+# versions" in AGENTS.md).
+requires-python = ">=3.11,<3.16"
+# numpy and scipy have one pin below Python 3.15 and one from it on: no version
+# of either has wheels for the whole range (#164).
 dependencies = [
-    "mmh3==4.0.1",
-    "numpy==1.26.4",
-    "scipy==1.12.0",
-    "xxhash==3.4.1",
-    "redis==4.3.6",
-    "pymongo==4.13.0",
-    "pymemcache==4.0.0",
-    "mysql-connector-python==9.4.0",
-    "cloudpickle==3.1.1",
+    "numpy==2.4.6; python_version < '3.15'",
+    "numpy==2.5.5; python_version >= '3.15'",
+    "scipy==1.17.1; python_version < '3.15'",
+    "scipy==1.18.1; python_version >= '3.15'",
+    "xxhash==4.1.0",
+    "cloudpickle==3.1.3",
 ]
 
+# D7: the default install brings the `file` and `sqlite` storages only; each
+# server backend is an extra with the driver it imports
+# (test/test_entities/test_missing_drivers.py holds the mapping).
+[project.optional-dependencies]
+mysql = ["mysql-connector-python==26.10.0"]
+mongo = ["pymongo==4.19.0"]
+redis = ["redis==8.1.0"]
+memcached = ["pymemcache==4.0.0"]
+all = ["speedupy[mysql,mongo,redis,memcached]"]
+
+[project.scripts]
+speedupy-setup = "speedupy.setup_exp.setup:main"
+
+[build-system]
+# uv's own backend: the package is src/speedupy/ (#176).
+requires = ["uv_build>=0.13.6,<0.14"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+# `uv build` makes the generic wheel (py3-none-any), with no native binary.
+# .github/scripts/build-wheels.py derives one wheel per platform from it, with
+# that platform's binaries. The editable install of `uv sync` points at src/
+# and still finds every binary there.
+wheel-exclude = ["native_lib"]
+
 [tool.uv]
-package = false
+# The project is installed (editable) in .venv: the tests import the package,
+# never the root of the checkout.
+package = true
+# `uv sync` also installs `drivers`, so the server tests find every driver.
+default-groups = ["dev", "drivers"]
 
 [dependency-groups]
 dev = [
-    "pandas>=2.2,<2.3",
+    "pandas>=2.2,<2.4; python_version < '3.15'",
+    "pandas>=3.0.6,<3.2; python_version >= '3.15'",
+    # Parses requirements and wheel tags in the tests (test_missing_drivers.py,
+    # test_build_wheels.py); it came only through pytest before.
+    "packaging",
     "pytest",
     "pytest-cov",
     "pytest-randomly",
+    # Reads CITATION.cff in test/test_citation.py.
+    "pyyaml",
     "ruff>=0.17.5",
+]
+# Every server driver, through the extra `all`. A group of its own, so that
+# `--only-group dev` (ruff in CI) installs no project.
+drivers = ["speedupy[all]"]
+# The tools of the `security` job of CI.
+security = [
+    "bandit",
+    "pip-audit",
 ]
 
 [tool.ruff]
-# The oldest Python the project supports (D6).
-target-version = "py310"
+# The oldest Python the project supports (D10).
+target-version = "py311"
 # Third-party sources, as their authors wrote them (native/NOTICE).
 extend-exclude = ["native/vendor"]
 
@@ -47,21 +90,21 @@ line-ending = "lf"
 
 [tool.pytest.ini_options]
 testpaths = ["test"]
-pythonpath = ["."]
 addopts = "--strict-markers -ra"
 markers = [
     "mysql: needs the MySQL server on 127.0.0.1:3306 (opt-in, SPEEDUPY_TEST_SERVERS=1)",
     "mongo: needs the MongoDB server on localhost:27017 (opt-in, SPEEDUPY_TEST_SERVERS=1)",
     "redis: needs the Redis server on localhost:6379 (opt-in, SPEEDUPY_TEST_SERVERS=1)",
     "memcached: needs the Memcached server on localhost:11211 (opt-in, SPEEDUPY_TEST_SERVERS=1)",
-    "native: needs a native hash library of native/lib/ (a5hash, meow or museair)",
+    "native: needs a native hash library of src/speedupy/native_lib/ (a5hash or museair)",
 ]
 
 [tool.coverage.run]
 # Report, never a gate: the floor is MIN_TESTS in ci.yml. The oracle starts
 # SpeeduPy as child processes, so subprocesses are measured too (each process
-# writes its own data file, combined afterwards).
-source = ["."]
+# writes its own data file, combined afterwards). The package is named, not a
+# folder: the oracle's processes run in other directories.
+source_pkgs = ["speedupy"]
 branch = true
 parallel = true
 patch = ["subprocess"]

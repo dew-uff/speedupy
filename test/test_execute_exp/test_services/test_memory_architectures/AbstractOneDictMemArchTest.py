@@ -5,7 +5,7 @@ from unittest.mock import Mock
 
 from test_helpers import random_str
 
-from execute_exp.entitites.CacheData import CacheData
+from speedupy.execute_exp.entitites.CacheData import CacheData
 from test_execute_exp.test_services.test_memory_architectures.AbstractMemArchTest import (
     AbstractMemArchTest,
 )

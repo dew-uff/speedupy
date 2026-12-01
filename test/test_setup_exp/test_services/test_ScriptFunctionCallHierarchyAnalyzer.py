@@ -1,8 +1,8 @@
 import os
 import unittest
 
-from setup_exp.services.experiment_service import create_experiment
-from setup_exp.services.ScriptFunctionCallHierarchyAnalyzer import (
+from speedupy.setup_exp.services.experiment_service import create_experiment
+from speedupy.setup_exp.services.ScriptFunctionCallHierarchyAnalyzer import (
     ScriptFunctionCallHierarchyAnalyzer,
 )
 

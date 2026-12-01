@@ -2,11 +2,15 @@ import os
 import random
 from typing import Dict
 
-from constants import Constants
-from execute_exp.entitites.CacheData import CacheData
-from execute_exp.services.serializers.CloudpickleSerializer import CloudpickleSerializer
-from execute_exp.services.serializers.PickleSerializer import PickleSerializer
-from execute_exp.services.storages.Storage import Storage
+from remove_paths import remove_paths
+
+from speedupy.constants import Constants
+from speedupy.execute_exp.entitites.CacheData import CacheData
+from speedupy.execute_exp.services.serializers.CloudpickleSerializer import (
+    CloudpickleSerializer,
+)
+from speedupy.execute_exp.services.serializers.PickleSerializer import PickleSerializer
+from speedupy.execute_exp.services.storages.Storage import Storage
 
 
 class AbstractStorageTest(object):
@@ -21,7 +25,7 @@ class AbstractStorageTest(object):
         self.drop_env()
 
     def drop_env(self):
-        os.system(f"rm -rf {Constants().FOLDER_NAME}/")
+        remove_paths(Constants().FOLDER_NAME)
 
     def create_env(self):
         os.makedirs(Constants().FOLDER_NAME)

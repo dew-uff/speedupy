@@ -2,9 +2,11 @@ import random
 import unittest
 from unittest.mock import Mock
 
-from execute_exp.entitites.CacheData import CacheData
-from execute_exp.services.retrieval_strategies.LazyRetrieval import LazyRetrieval
-from execute_exp.services.storages.Storage import Storage
+from speedupy.execute_exp.entitites.CacheData import CacheData
+from speedupy.execute_exp.services.retrieval_strategies.LazyRetrieval import (
+    LazyRetrieval,
+)
+from speedupy.execute_exp.services.storages.Storage import Storage
 
 
 class TestLazyRetrieval(unittest.TestCase):

@@ -1,7 +1,7 @@
 import unittest
 from unittest.mock import Mock
 
-from setup_exp.services.PubSub import PubSub
+from speedupy.setup_exp.services.PubSub import PubSub
 
 
 class TestPubSub(unittest.TestCase):

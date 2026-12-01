@@ -1,12 +1,13 @@
 import ast
-import os
 import unittest
 import unittest.mock
 from unittest.mock import patch
 
-from setup_exp.entities.FunctionGraph import FunctionGraph
-from setup_exp.entities.Script import Script
-from setup_exp.services.script_service import (
+from remove_paths import remove_paths
+
+from speedupy.setup_exp.entities.FunctionGraph import FunctionGraph
+from speedupy.setup_exp.entities.Script import Script
+from speedupy.setup_exp.services.script_service import (
     add_decorator_import,
     decorate_script_functions,
     overwrite_decorated_script,
@@ -30,9 +31,7 @@ class TestScriptService(unittest.TestCase):
             "folder4",
         ]
         for f in files_and_folders:
-            if os.path.exists(f):
-                os.system(f"rm -rf {f}")
-                # pass
+            remove_paths(f)
 
     def getAST(self, script_name: str) -> ast.Module:
         with open(script_name, "rt") as f:
@@ -69,7 +68,8 @@ class TestScriptService(unittest.TestCase):
         }
         self.script = Script("script_test.py", fileAST, [], functions)
         with patch(
-            "setup_exp.services.script_service.decorate_function", return_value=False
+            "speedupy.setup_exp.services.script_service.decorate_function",
+            return_value=False,
         ):
             self.assertFalse(decorate_script_functions(self.script))
 
@@ -83,7 +83,8 @@ class TestScriptService(unittest.TestCase):
         functions = {"main": fileAST.body[0]}
         self.script = Script("script_test.py", fileAST, [], functions)
         with patch(
-            "setup_exp.services.script_service.decorate_function", return_value=True
+            "speedupy.setup_exp.services.script_service.decorate_function",
+            return_value=True,
         ):
             self.assertTrue(decorate_script_functions(self.script))
 
@@ -107,7 +108,8 @@ class TestScriptService(unittest.TestCase):
         }
         self.script = Script("script_test.py", fileAST, [], functions)
         with patch(
-            "setup_exp.services.script_service.decorate_function", return_value=True
+            "speedupy.setup_exp.services.script_service.decorate_function",
+            return_value=True,
         ):
             self.assertTrue(decorate_script_functions(self.script))
 
@@ -183,8 +185,8 @@ class TestScriptService(unittest.TestCase):
         script = Script("script_test.py", fileAST, [], functions)
 
         add_decorator_import(script, "maybe_deterministic")
-        code1 = ast.unparse(script.AST.body[:3])
-        code2 = f"import sys\nsys.path.append('{os.getcwd()}')\nfrom speedupy.speedupy import maybe_deterministic"
+        code1 = ast.unparse(script.AST.body[:1])
+        code2 = "from speedupy.speedupy import maybe_deterministic"
         code1 = self.normalize_string(code1)
         code2 = self.normalize_string(code2)
         self.assertEqual(code1, code2)
@@ -231,11 +233,22 @@ class TestScriptService(unittest.TestCase):
         script = Script("script_test.py", fileAST, [], functions)
 
         add_decorator_import(script, "initialize_speedupy")
-        code1 = ast.unparse(script.AST.body[:3])
-        code2 = f"import sys\nsys.path.append('{os.getcwd()}')\nfrom speedupy.speedupy import initialize_speedupy"
+        code1 = ast.unparse(script.AST.body[:1])
+        code2 = "from speedupy.speedupy import initialize_speedupy"
         code1 = self.normalize_string(code1)
         code2 = self.normalize_string(code2)
         self.assertEqual(code1, code2)
+
+    def test_add_decorator_import_adds_only_the_import(self):
+        # The package is installed: the script needs no folder on sys.path.
+        script = Script("script_test.py", ast.parse("x = 1"), [], {})
+
+        add_decorator_import(script, "initialize_speedupy")
+
+        self.assertEqual(
+            ast.unparse(script.AST),
+            "from speedupy.speedupy import initialize_speedupy\nx = 1",
+        )
 
     def test_add_decorator_import_initialize_speedupy_when_script_already_has_this_import(
         self,

@@ -5,9 +5,9 @@ import random
 import unittest
 from unittest.mock import Mock, patch
 
-import speedupy
-from execute_exp.services.DataAccess import DataAccess
-from execute_exp.SpeeduPySettings import SpeeduPySettings
+import speedupy.speedupy as speedupy
+from speedupy.execute_exp.services.DataAccess import DataAccess
+from speedupy.execute_exp.SpeeduPySettings import SpeeduPySettings
 
 
 class TestSpeeduPyExecMode(unittest.TestCase):

@@ -1,14 +1,16 @@
 import random
 import unittest
 
-from execute_exp.entitites.FunctionCallProv import FunctionCallProv
-from execute_exp.services.execution_modes.util import (
+from speedupy.execute_exp.entitites.FunctionCallProv import FunctionCallProv
+from speedupy.execute_exp.services.execution_modes.util import (
     _set_statistical_mode_helpers,
     func_call_mode_output_occurs_enough,
     function_outputs_dict_2_array,
 )
-from execute_exp.services.serializers.CloudpickleSerializer import CloudpickleSerializer
-from execute_exp.services.serializers.PickleSerializer import PickleSerializer
+from speedupy.execute_exp.services.serializers.CloudpickleSerializer import (
+    CloudpickleSerializer,
+)
+from speedupy.execute_exp.services.serializers.PickleSerializer import PickleSerializer
 
 
 class TestUtil(unittest.TestCase):
@@ -17,7 +19,7 @@ class TestUtil(unittest.TestCase):
         self.fc_prov = FunctionCallProv(
             None, None, None, None, None, None, None, None, None, None, None, None, None
         )
-        self.get_function_call_prov_entry_namespace = "execute_exp.services.execution_modes.util.DataAccess.get_function_call_prov_entry"
+        self.get_function_call_prov_entry_namespace = "speedupy.execute_exp.services.execution_modes.util.DataAccess.get_function_call_prov_entry"
 
     def test_func_call_mode_output_occurs_enough_when_function_occurs_more_than_necessary(
         self,
