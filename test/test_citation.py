@@ -60,4 +60,4 @@ def test_the_citation_describes_the_software():
 
 
 def test_the_citation_version_is_the_project_version():
-    assert str(_citation()["version"]) == _project()["version"]
+    assert _citation()["version"] == _project()["version"]

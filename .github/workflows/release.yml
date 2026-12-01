@@ -1,0 +1,288 @@
+name: Release
+
+# A tag publishes the version it names on TestPyPI ("Releasing" in AGENTS.md).
+# Only tags that start with a digit, or with `v` and a digit, start this
+# workflow: archive/* and the other tags start nothing, and a mistaken `v2.0.0`
+# still runs, to fail at the first job.
+on:
+  push:
+    tags: ["[0-9]*", "v[0-9]*"]
+
+# Two pushes of the same tag never publish at the same time.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+# Read-only everywhere: `publish` alone may ask GitHub for an OIDC token, the
+# credential of Trusted Publishing. No secret is stored.
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+# As in ci.yml: the CPython that uv downloads, never the runner image's.
+env:
+  UV_MANAGED_PYTHON: "1"
+  REFERENCE: test/test_execute_exp/test_services/test_hashes/native_reference_values.py
+
+jobs:
+  # The tag is the version of pyproject.toml, in its normalized PEP 440 form,
+  # with no `v` and no `+local` (.github/scripts/check-release-tag.py), and it
+  # names a commit merged into main.
+  tag:
+    runs-on: ubuntu-latest
+    steps:
+      # fetch-depth 0: the whole history, so origin/main is there to compare.
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: The tagged commit is on main
+        run: |
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error::$GITHUB_REF_NAME tags $GITHUB_SHA, which is not on main: a release is tagged only on a commit merged into main"
+            exit 1
+          fi
+
+      - name: Install uv and Python 3.11
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          python-version: "3.11"
+
+      - name: The tag is the project's version
+        run: uv run --no-project python .github/scripts/check-release-tag.py "$GITHUB_REF_NAME"
+
+  # Built once: every later job checks, publishes or compares these files.
+  # build-wheels.py checks each binary against the sha256 of native/manifest.json.
+  build:
+    needs: tag
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install uv and Python 3.11
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          python-version: "3.11"
+
+      - name: Build the wheels
+        run: uv run --no-project python .github/scripts/build-wheels.py dist
+
+      - name: Build the sdist
+        run: uv build --sdist --out-dir dist
+
+      # One sdist and one wheel per platform of the manifest plus the generic
+      # one, all of the tag's version, and nothing else. Hidden files are not
+      # counted: `uv build` writes dist/.gitignore, which upload-artifact leaves
+      # out and nothing publishes.
+      - name: Check the distributions
+        run: |
+          version="$GITHUB_REF_NAME"
+          wheels=$(( $(jq '.platforms | length' native/manifest.json) + 1 ))
+          ls -la dist
+          test "$(find dist -type f ! -name '.*' | wc -l)" -eq $(( wheels + 1 ))
+          test -f "dist/speedupy-$version.tar.gz"
+          test "$(find dist -name "speedupy-$version-py3-none-*.whl" | wc -l)" -eq "$wheels"
+          sha256sum dist/*
+
+      - name: Upload the distributions
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
+
+  # The legs of the `wheels` job of ci.yml, on the files of `build`: pip picks
+  # one wheel in a fresh environment, and check-wheel.py checks the installed
+  # package from outside the checkout. The Linux legs also check the manylinux
+  # tag with auditwheel; the generic wheel runs on Alpine (musl).
+  check:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: ubuntu-latest, folder: linux-x86_64, auditwheel: "*-manylinux_*_x86_64.whl" }
+          - { runner: ubuntu-24.04-arm, folder: linux-aarch64, auditwheel: "*-manylinux_*_aarch64.whl" }
+          - { runner: windows-latest, folder: windows-amd64 }
+          - { runner: macos-15-intel, folder: macos-x86_64 }
+          - { runner: macos-latest, folder: macos-arm64 }
+          - { runner: ubuntu-latest, folder: generic, alpine: "python:3.11-alpine" }
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install uv and Python 3.11
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          python-version: "3.11"
+
+      - name: Download the distributions
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: dist
+
+      - name: Check the manylinux tag (auditwheel)
+        if: ${{ matrix.auditwheel }}
+        run: |
+          set -o pipefail
+          wheel=$(ls dist/${{ matrix.auditwheel }})
+          uvx auditwheel@6.8.2 show "$wheel" | tee "$RUNNER_TEMP/auditwheel.txt"
+          uv run --no-project python .github/scripts/check-manylinux.py \
+            "$wheel" "$RUNNER_TEMP/auditwheel.txt"
+
+      # --only-binary: the wheel pip picks, never the sdist beside it.
+      - name: Install the wheel pip picks, and check it
+        if: ${{ !matrix.alpine }}
+        run: |
+          uv venv --seed --python 3.11 "$RUNNER_TEMP/venv"
+          if [ "$RUNNER_OS" = Windows ]; then
+            py="$RUNNER_TEMP/venv/Scripts/python.exe"
+          else
+            py="$RUNNER_TEMP/venv/bin/python"
+          fi
+          "$py" -m pip install --no-index --no-deps --only-binary speedupy \
+            --find-links dist speedupy
+          "$py" -m pip install --find-links dist speedupy
+          cd "$RUNNER_TEMP"
+          "$py" -I "$GITHUB_WORKSPACE/.github/scripts/check-wheel.py" \
+            "${{ matrix.folder }}" "$GITHUB_WORKSPACE/native/manifest.json" \
+            "$GITHUB_WORKSPACE/$REFERENCE"
+
+      - name: Install the generic wheel in ${{ matrix.alpine }}, and check it
+        if: ${{ matrix.alpine }}
+        run: |
+          docker run --rm -v "$PWD:/w" -w /w -e REFERENCE "${{ matrix.alpine }}" sh -euc '
+            python -m venv /tmp/venv
+            /tmp/venv/bin/python -m pip install --no-index --no-deps --only-binary speedupy \
+              --find-links dist speedupy
+            /tmp/venv/bin/python -m pip install --find-links dist speedupy
+            cd /tmp
+            /tmp/venv/bin/python -I /w/.github/scripts/check-wheel.py \
+              generic /w/native/manifest.json "/w/$REFERENCE"
+          '
+
+  # Trusted Publishing: TestPyPI trusts an OIDC token of this repository, this
+  # workflow and the environment `testpypi` (the pending publisher registered
+  # there). The job runs none of the project's code: it downloads what `build`
+  # made and `check` passed, and uploads it.
+  publish:
+    needs: [build, check]
+    runs-on: ubuntu-latest
+    environment:
+      name: testpypi
+      url: https://test.pypi.org/project/speedupy/${{ github.ref_name }}/
+    permissions:
+      id-token: write
+    steps:
+      - name: Download the distributions
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: dist
+
+      - name: Publish on TestPyPI
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+        with:
+          repository-url: https://test.pypi.org/legacy/
+
+  # The release as a user gets it: on each platform, pip downloads the wheel it
+  # picks from TestPyPI, which must be the very file `build` made, and installs
+  # it with its dependencies from PyPI, never from TestPyPI (anyone can upload
+  # any name there). check-wheel.py then checks it as `check` did.
+  verify:
+    needs: publish
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: ubuntu-latest, folder: linux-x86_64 }
+          - { runner: ubuntu-24.04-arm, folder: linux-aarch64 }
+          - { runner: windows-latest, folder: windows-amd64 }
+          - { runner: macos-15-intel, folder: macos-x86_64 }
+          - { runner: macos-latest, folder: macos-arm64 }
+          - { runner: ubuntu-latest, folder: generic, alpine: "python:3.11-alpine" }
+    runs-on: ${{ matrix.runner }}
+    env:
+      INDEX: https://test.pypi.org/simple/
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install uv and Python 3.11
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          python-version: "3.11"
+
+      - name: Download the distributions
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: dist
+
+      # TestPyPI's index may lag behind the upload: up to 10 tries, 30 s apart.
+      - name: Install the release from TestPyPI, and check it
+        if: ${{ !matrix.alpine }}
+        run: |
+          uv venv --seed --python 3.11 "$RUNNER_TEMP/venv"
+          if [ "$RUNNER_OS" = Windows ]; then
+            py="$RUNNER_TEMP/venv/Scripts/python.exe"
+          else
+            py="$RUNNER_TEMP/venv/bin/python"
+          fi
+          got="$RUNNER_TEMP/testpypi"
+          for try in 1 2 3 4 5 6 7 8 9 10; do
+            "$py" -m pip download --no-cache-dir --no-deps --only-binary :all: \
+              --index-url "$INDEX" --dest "$got" "speedupy==$GITHUB_REF_NAME" && break
+            [ "$try" -lt 10 ] || exit 1
+            sleep 30
+          done
+          wheel=$(ls "$got")
+          "$py" -c 'import filecmp, sys; sys.exit(not filecmp.cmp(sys.argv[1], sys.argv[2], shallow=False))' \
+            "$got/$wheel" "dist/$wheel"
+          echo "TestPyPI served $wheel, the file that build made"
+          "$py" -m pip install --no-index --no-deps --find-links "$got" \
+            "speedupy==$GITHUB_REF_NAME"
+          "$py" -m pip install --find-links "$got" "speedupy==$GITHUB_REF_NAME"
+          cd "$RUNNER_TEMP"
+          "$py" -I "$GITHUB_WORKSPACE/.github/scripts/check-wheel.py" \
+            "${{ matrix.folder }}" "$GITHUB_WORKSPACE/native/manifest.json" \
+            "$GITHUB_WORKSPACE/$REFERENCE"
+
+      - name: Install the release from TestPyPI in ${{ matrix.alpine }}, and check it
+        if: ${{ matrix.alpine }}
+        run: |
+          docker run --rm -v "$PWD:/w" -w /w -e REFERENCE -e INDEX \
+            -e VERSION="$GITHUB_REF_NAME" "${{ matrix.alpine }}" sh -euc '
+            python -m venv /tmp/venv
+            py=/tmp/venv/bin/python
+            for try in 1 2 3 4 5 6 7 8 9 10; do
+              "$py" -m pip download --no-cache-dir --no-deps --only-binary :all: \
+                --index-url "$INDEX" --dest /tmp/testpypi "speedupy==$VERSION" && break
+              [ "$try" -lt 10 ] || exit 1
+              sleep 30
+            done
+            wheel=$(ls /tmp/testpypi)
+            "$py" -c "import filecmp, sys; sys.exit(not filecmp.cmp(sys.argv[1], sys.argv[2], shallow=False))" \
+              "/tmp/testpypi/$wheel" "dist/$wheel"
+            echo "TestPyPI served $wheel, the file that build made"
+            "$py" -m pip install --no-index --no-deps --find-links /tmp/testpypi \
+              "speedupy==$VERSION"
+            "$py" -m pip install --find-links /tmp/testpypi "speedupy==$VERSION"
+            cd /tmp
+            "$py" -I /w/.github/scripts/check-wheel.py \
+              generic /w/native/manifest.json "/w/$REFERENCE"
+          '
