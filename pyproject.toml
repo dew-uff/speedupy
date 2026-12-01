@@ -1,6 +1,6 @@
 [project]
 name = "speedupy"
-version = "1.7.0"
+version = "2.0.0rc2"
 description = "Speeds up scripts by memoizing pure functions with a persistent cache."
 readme = "README.md"
 license = "MIT"
@@ -43,6 +43,10 @@ build-backend = "uv_build"
 # that platform's binaries. The editable install of `uv sync` points at src/
 # and still finds every binary there.
 wheel-exclude = ["native_lib"]
+# The sdist leaves the binaries out too: it would ship third-party binaries
+# without native/NOTICE (their licenses), and nothing uses them, since a wheel
+# built from the sdist drops them. test/test_build_wheels.py holds both.
+source-exclude = ["native_lib"]
 
 [tool.uv]
 # The project is installed (editable) in .venv: the tests import the package,

@@ -10,6 +10,7 @@ import csv
 import hashlib
 import importlib.util
 import io
+import tomllib
 import zipfile
 from pathlib import Path
 
@@ -219,3 +220,15 @@ def test_a_generic_wheel_that_carries_a_binary_is_refused(build_wheels, tree):
 
     with pytest.raises(SystemExit, match="native_lib"):
         _platform_wheel(build_wheels, tree)
+
+
+def test_the_sdist_and_the_generic_wheel_leave_the_binaries_out(build_wheels):
+    # `uv build` reads these two keys: the generic wheel and the sdist carry no
+    # binary, and only the platform wheels get the folder the script fills.
+    backend = tomllib.loads(
+        (SCRIPT.parents[2] / "pyproject.toml").read_text(encoding="utf-8")
+    )["tool"]["uv"]["build-backend"]
+
+    assert backend["wheel-exclude"] == ["native_lib"]
+    assert backend["source-exclude"] == ["native_lib"]
+    assert build_wheels.PACKAGE_LIB == "speedupy/native_lib"

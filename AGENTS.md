@@ -34,10 +34,13 @@ root of the checkout.
   messages, what a pull request needs, the environment) is in
   [`CONTRIBUTING.md`](CONTRIBUTING.md): follow it. Create an issue only after
   asking the dev.
-- **Tags are SemVer 2.0.0, with no `v`:** `X.Y.Z` (`1.7.0`), `+metadata` for a
-  variant of the same version (`1.0.1+time-measure`) and `-pre` for a
-  pre-release (`1.3.5-pre`). GitHub does not validate tag names on the
-  organization's plan, so this line is the rule.
+- **Tags are PEP 440 versions, with no `v`,** in the normalized form pip
+  prints: `2.0.0`, `2.0.0rc2` (not `2.0.0-rc.2`), `2.0.0.post1`, and no
+  `+local`. A tag that starts with a digit, or with `v` and a digit, starts the
+  release workflow and must be the version of `pyproject.toml` ("Releasing").
+  Other tags, as `archive/*`, start nothing. The tags made before this rule
+  (`1.0.1+time-measure`, `1.3.5-pre`) stay. GitHub does not validate tag names
+  on the organization's plan, so this line is the rule.
 - **Do what the task says and nothing more.** What else you find goes to a new
   issue ("Branching model" in `CONTRIBUTING.md`).
 - **Do not commit on your own.** Leave the change in the working tree and show
@@ -444,6 +447,54 @@ on every platform. The one commit that formatted the whole tree is listed in
 blame.ignoreRevsFile .git-blame-ignore-revs` does the same. The file names a
 SHA, which constrains how a pull request is integrated: see "Branching model" in
 `CONTRIBUTING.md`.
+
+## Releasing
+
+A release is a tag: `.github/workflows/release.yml` builds it, checks it and
+publishes it. Today it publishes on TestPyPI only; publishing on PyPI comes
+with 2.0 (#73). The workflow is not part of CI and not in the `needs` of
+`ci-ok`.
+
+1. **Bump the version by a pull request:** `project.version` in
+   `pyproject.toml`, `version` in `CITATION.cff` (`test/test_citation.py` holds
+   the two equal) and `uv.lock` (`uv lock`). The version is PEP 440, normalized,
+   with no `+local`: `2.0.0rc3`, then `2.0.0`.
+2. **Tag the merged commit on `main`** with the version, character for
+   character, and push the tag: `git tag 2.0.0rc2 <commit>`, then `git push
+   origin 2.0.0rc2`.
+3. **The workflow** runs on the tags that match `[0-9]*` or `v[0-9]*`:
+   - `tag` fails unless the tagged commit is on `main` (a release is tagged
+     only on a commit merged into main), and unless the tag is
+     `project.version` (`.github/scripts/check-release-tag.py`, tested in
+     `test/test_check_release_tag.py`): a `v`, a `+local` (which PyPI refuses),
+     another spelling or another version fails here, before anything is built;
+   - `build` builds the sdist and the wheels once, with `build-wheels.py` and
+     its manifest check, and keeps them as the artifact `dist`;
+   - `check` runs the legs of the `wheels` job of CI on those files;
+   - `publish` uploads them to TestPyPI with `pypa/gh-action-pypi-publish` and
+     Trusted Publishing, in the environment `testpypi`. It is the only job with
+     `id-token: write`, and no token or secret is stored. The pending publisher
+     on TestPyPI names the project `speedupy`, the owner `dew-uff`, the
+     repository `speedupy`, the workflow `release.yml` and the environment
+     `testpypi`: renaming the workflow or the environment breaks it;
+   - `verify`, on the six platforms of `wheels`, downloads from TestPyPI the
+     wheel pip picks, checks that it is the file `build` made, installs it with
+     its dependencies from PyPI and runs `check-wheel.py`.
+4. **A tag is never moved.** A tag that the `tag` job refuses is deleted and
+   the right one pushed. Any other failure ships its fix as the next version,
+   through step 1: TestPyPI and PyPI never take the same version twice, even
+   after a deletion.
+5. **Installing from TestPyPI** takes the dependencies from PyPI:
+   `pip download --no-deps --only-binary :all: --index-url
+   https://test.pypi.org/simple/ --dest wheels speedupy==2.0.0rc2`, then `pip
+   install --find-links wheels speedupy==2.0.0rc2`. Never `--extra-index-url
+   https://test.pypi.org/simple/`: anyone uploads any name to TestPyPI, and pip
+   could take a dependency from there.
+
+**For PyPI, at 2.0.** The environment `testpypi` has no protection rule: GitHub
+creates it on the first run of `publish`. Publishing on PyPI needs a publisher
+registered there and its own environment, which an admin restricts to the
+release tags (Settings → Environments) before the first upload.
 
 ## Repository skills
 

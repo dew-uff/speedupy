@@ -167,10 +167,11 @@ carries no stale assumption. Every task here is written that way.
   containers, never against servers that were already on the machine.
 - **Existing conventions stay:** `issue_<N>` branches and the `Issue(#N): `
   prefix.
-- **Tags are SemVer 2.0.0, with no `v`:** `X.Y.Z` (`1.7.0`), `+metadata` for a
-  variant of the same version (`1.0.1+time-measure`) and `-pre` for a
-  pre-release (`1.3.5-pre`). GitHub does not validate tag names on the
-  organization's plan, so this line is the rule.
+- **Tags are PEP 440 versions, with no `v`,** in the normalized form
+  (`2.0.0rc2`) and with no `+local`; the tags made before Task 27
+  (`1.0.1+time-measure`, `1.3.5-pre`) stay. The rule is in "Working
+  conventions" of `AGENTS.md`, since GitHub does not validate tag names on the
+  organization's plan.
 - **Documents say "the maintainer",** never a person's name.
 
 ## Safety
@@ -1077,7 +1078,7 @@ installed: `package = false`, and the code imports top-level names (`util`,
    generic wheel (`py3-none-any`) with no binary; `native.py` finds the
    binaries inside the installed package. Each wheel is installed in a clean
    environment on its own platform and runs the hash tests.
-4. A release workflow started by a SemVer tag (no `v`), with Trusted
+4. A release workflow started by a PEP 440 tag (no `v`), with Trusted
    Publishing (no token stored); the first release goes to TestPyPI.
 5. `AGENTS.md` gains "Releasing".
 
@@ -1105,7 +1106,15 @@ requests). The task stays pending.
 - **PR 3, the wheels:** `.github/scripts/build-wheels.py` builds the generic
   wheel and one per platform, with `native/NOTICE`; the `wheels` job installs
   them on the five platforms and on Alpine, with `auditwheel` on Linux.
-- **Left:** PR 4 (the release workflow and "Releasing" in `AGENTS.md`).
+- **PR 4, the release:** `.github/workflows/release.yml`, on the tags that
+  match `[0-9]*` or `v[0-9]*`, checks that the tagged commit is on `main` and
+  that the tag is `project.version` (`.github/scripts/check-release-tag.py`),
+  builds the sdist and the wheels once, checks them on the six platforms,
+  publishes them on TestPyPI with Trusted Publishing, then installs the release
+  from TestPyPI on the six platforms. Version `2.0.0rc2`; tags are PEP 440;
+  "Releasing" in `AGENTS.md`.
+- **Left:** the tag `2.0.0rc2` after PR 4 merges. When its run is green, a
+  follow-up sets the row of Task 27 to `done`.
 
 ### Task 28 — Close the retrofit
 
