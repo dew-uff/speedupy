@@ -109,6 +109,80 @@ class TestMissingDrivers(unittest.TestCase):
         self.assertEqual({name: sys.modules.get(name) for name in BACKENDS}, before)
 
 
+EXECUTION_MODES = "speedupy.execute_exp.services.execution_modes"
+PROBABILISTIC_ERROR_MODE = f"{EXECUTION_MODES}.ProbabilisticErrorMode"
+# The modules of the experimental execution modes, forgotten so that each test
+# imports them again with scipy hidden.
+EXPERIMENTAL_MODE_MODULES = [
+    f"{EXECUTION_MODES}.{name}"
+    for name in (
+        "AccurateMode",
+        "ProbabilisticCountingMode",
+        "ProbabilisticErrorMode",
+    )
+]
+
+
+def _exec_mode_settings(exec_mode):
+    return Mock(
+        exec_mode=[exec_mode],
+        serializer=["pickle"],
+        min_num_exec=20,
+        min_mode_occurrence=0.8,
+        max_error_per_function=None,
+        confidence_lv=0.95,
+    )
+
+
+class TestMissingScipy(unittest.TestCase):
+    """scipy is the extra `experimental`: only probabilistic-error needs it (#186)."""
+
+    def setUp(self):
+        hiding = drivers_hidden(("scipy",), forget=EXPERIMENTAL_MODE_MODULES)
+        hiding.__enter__()
+        self.addCleanup(hiding.__exit__, None, None, None)
+
+    def test_probabilistic_error_names_the_extra_that_installs_scipy(self):
+        with self.assertRaises(ImportError) as raised:
+            importlib.import_module(PROBABILISTIC_ERROR_MODE)
+
+        message = str(raised.exception)
+        self.assertIn("The probabilistic-error execution mode needs scipy", message)
+        self.assertIn('pip install "speedupy[experimental]"', message)
+        self.assertIsInstance(raised.exception.__cause__, ImportError)
+
+    def test_the_stable_modes_build_without_scipy(self):
+        for exec_mode in ("manual", "no-cache"):
+            with self.subTest(exec_mode=exec_mode):
+                settings = _exec_mode_settings(exec_mode)
+                with patch.object(factory, "SpeeduPySettings", return_value=settings):
+                    self.assertIsNone(factory.init_exec_mode())
+        for module_name in EXPERIMENTAL_MODE_MODULES:
+            self.assertNotIn(module_name, sys.modules)
+
+    def test_the_other_experimental_modes_build_without_scipy(self):
+        expected = {
+            "accurate": "AccurateMode",
+            "probabilistic-counting": "ProbabilisticCountingMode",
+        }
+        for exec_mode, class_name in expected.items():
+            with self.subTest(exec_mode=exec_mode):
+                settings = _exec_mode_settings(exec_mode)
+                with patch.object(factory, "SpeeduPySettings", return_value=settings):
+                    mode = factory.init_exec_mode()
+
+                self.assertEqual(type(mode).__name__, class_name)
+        self.assertNotIn(PROBABILISTIC_ERROR_MODE, sys.modules)
+
+    def test_probabilistic_error_without_scipy_stops_at_init(self):
+        settings = _exec_mode_settings("probabilistic-error")
+        with patch.object(factory, "SpeeduPySettings", return_value=settings):
+            with self.assertRaises(ImportError) as raised:
+                factory.init_exec_mode()
+
+        self.assertIn('pip install "speedupy[experimental]"', str(raised.exception))
+
+
 def _distributions_of(roots):
     """The installed distributions that provide the import ``roots``."""
     provided = importlib.metadata.packages_distributions()
@@ -139,7 +213,7 @@ class TestExtras(unittest.TestCase):
     def test_all_installs_every_backend_extra_and_nothing_else(self):
         backend_extras = {extra for extra, _roots in BACKENDS.values()}
 
-        self.assertEqual(set(self.extras), backend_extras | {"all"})
+        self.assertEqual(set(self.extras), backend_extras | {"all", "experimental"})
         (requirement,) = (Requirement(r) for r in self.extras.get("all", [""]))
         self.assertEqual(requirement.name, "speedupy")
         self.assertEqual(requirement.extras, backend_extras)
@@ -148,6 +222,29 @@ class TestExtras(unittest.TestCase):
         drivers = _distributions_of(ALL_DRIVER_ROOTS)
 
         self.assertEqual(_names(self.dependencies) & drivers, set())
+
+    def test_experimental_installs_scipy_and_the_default_install_does_not(self):
+        # #186: scipy serves only the probabilistic-error execution mode.
+        self.assertEqual(_names(self.extras.get("experimental", [])), {"scipy"})
+        self.assertNotIn("scipy", _names(self.dependencies))
+
+    def test_numpy_is_a_range_not_a_pin(self):
+        # #186: an exact pin decided the numpy of the user's environment. The
+        # floor is the numpy of the literal keys of test_cache_keys.py; a new
+        # major version stays out until its keys are checked (#170).
+        (numpy,) = (
+            Requirement(r) for r in self.dependencies if Requirement(r).name == "numpy"
+        )
+        self.assertIsNone(numpy.marker)
+        for version, accepted in {
+            "1.26.3": False,
+            "1.26.4": True,
+            "2.2.6": True,
+            "2.5.5": True,
+            "3.0.0": False,
+        }.items():
+            with self.subTest(version=version):
+                self.assertEqual(numpy.specifier.contains(version), accepted)
 
 
 class TestNoDriverNeededForTheDefaultInstall(unittest.TestCase):

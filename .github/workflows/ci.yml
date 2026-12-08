@@ -69,8 +69,8 @@ jobs:
           enable-cache: true
 
       # pip-audit evaluates the markers of the lock with its own interpreter. The
-      # pins of numpy, scipy and pandas change at 3.15, so it runs on 3.11 and on
-      # 3.15: together they cover those pins on both sides.
+      # lock resolves numpy, scipy and pandas to other versions from 3.15 on, so
+      # it runs on 3.11 and on 3.15: together they cover both sides.
       - name: Install Python 3.11 and 3.15
         run: uv python install 3.11 3.15
 
@@ -112,7 +112,7 @@ jobs:
     # number today. Raise it in the pull request that adds tests; lower it only
     # with the reason written in the pull request.
     env:
-      MIN_TESTS: 702
+      MIN_TESTS: 710
     strategy:
       fail-fast: false
       matrix:
@@ -161,6 +161,24 @@ jobs:
             "${{ matrix.os }}, ${{ matrix.python }}" \
             "uv run --isolated --locked --python ${{ matrix.python }} pytest"
 
+      # numpy is a range (#186): the lock tests its top, this step its floor,
+      # the lower bound of numpy in [project] dependencies of pyproject.toml
+      # (the numpy of the literal keys of test_cache_keys.py), on the lowest
+      # Python, the only one with wheels for it.
+      - name: Run tests at the floor of numpy
+        id: floor
+        if: ${{ !cancelled() && steps.sync.outcome == 'success' && matrix.os == 'ubuntu-latest' && matrix.python == '3.11' }}
+        run: |
+          set -o pipefail
+          uv run --locked --with "numpy==1.26.4" pytest | tee pytest-numpy-floor.log
+
+      - name: Record the test count at the floor of numpy
+        if: ${{ !cancelled() && steps.floor.outcome != 'skipped' && steps.sync.outcome == 'success' && matrix.os == 'ubuntu-latest' && matrix.python == '3.11' }}
+        run: |
+          bash .github/scripts/pytest-summary.sh pytest-numpy-floor.log "$MIN_TESTS" \
+            "${{ matrix.os }}, ${{ matrix.python }}, numpy 1.26.4" \
+            "uv run --locked --with numpy==1.26.4 pytest"
+
       # One report, from Linux on 3.11: artifact names are unique within a run.
       - name: Upload the coverage report
         if: ${{ !cancelled() && steps.sync.outcome == 'success' && matrix.os == 'ubuntu-latest' && matrix.python == '3.11' }}
@@ -182,7 +200,7 @@ jobs:
     # minus 2. Raise it in the pull request that adds tests; lower it only with
     # the reason written in the pull request.
     env:
-      MIN_TESTS: 897
+      MIN_TESTS: 905
     # The lowest and the highest supported Python: the drivers and the pins
     # differ between them.
     strategy:

@@ -147,24 +147,30 @@ def get_serializer() -> Serializer:
 
 
 def init_exec_mode() -> Optional[AbstractExecutionMode]:
-    from speedupy.execute_exp.services.execution_modes.AccurateMode import AccurateMode
-    from speedupy.execute_exp.services.execution_modes.ProbabilisticCountingMode import (
-        ProbabilisticCountingMode,
-    )
-    from speedupy.execute_exp.services.execution_modes.ProbabilisticErrorMode import (
-        ProbabilisticErrorMode,
-    )
-
+    # Each experimental mode is imported in its own branch: manual and no-cache
+    # import none, and probabilistic-error needs scipy, an extra (#186).
     serializer = get_serializer()
     if SpeeduPySettings().exec_mode == ["accurate"]:
+        from speedupy.execute_exp.services.execution_modes.AccurateMode import (
+            AccurateMode,
+        )
+
         return AccurateMode(serializer, SpeeduPySettings().min_num_exec)
     elif SpeeduPySettings().exec_mode == ["probabilistic-counting"]:
+        from speedupy.execute_exp.services.execution_modes.ProbabilisticCountingMode import (
+            ProbabilisticCountingMode,
+        )
+
         return ProbabilisticCountingMode(
             serializer,
             SpeeduPySettings().min_num_exec,
             SpeeduPySettings().min_mode_occurrence,
         )
     elif SpeeduPySettings().exec_mode == ["probabilistic-error"]:
+        from speedupy.execute_exp.services.execution_modes.ProbabilisticErrorMode import (
+            ProbabilisticErrorMode,
+        )
+
         return ProbabilisticErrorMode(
             serializer,
             SpeeduPySettings().min_num_exec,

@@ -85,6 +85,22 @@ def test_importing_setup_does_not_import_the_execution(tmp_path):
     assert result.stdout.strip() == "False"
 
 
+@pytest.mark.parametrize("exec_mode", ["manual", "no-cache"])
+def test_the_stable_modes_do_not_import_scipy(exec_mode, tmp_path):
+    # #186: init_exec_mode() imported the three experimental modes, and with
+    # them scipy.stats, whatever --exec-mode was: about 0.6 s at every start.
+    result = _python(
+        "import sys\n"
+        f"sys.argv = ['script.py', '--exec-mode', {exec_mode!r}]\n"
+        "from speedupy.speedupy import SpeeduPy\n"
+        "SpeeduPy()\n"
+        "print('scipy' in sys.modules)\n",
+        tmp_path,
+    )
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip() == "False"
+
+
 def test_speedupy_setup_prepares_an_experiment(tmp_path):
     (tmp_path / "script.py").write_text(SCRIPT)
 

@@ -39,9 +39,10 @@ WORKDIR /app
 # Optional: copy your project files
 COPY . /app
 
-# SpeeduPy with every server driver, in editable mode: a folder mounted on /app
-# at run time (README.md, Option 1) is the code that runs.
-RUN pip3.11 install -e "/app[all]"
+# SpeeduPy with every server driver and scipy (the extra `experimental`), in
+# editable mode: a folder mounted on /app at run time (README.md, Option 1) is
+# the code that runs.
+RUN pip3.11 install -e "/app[all,experimental]"
 
 # Default shell remains system bash, no conda activation
 CMD ["tail", "-f", "/dev/null"]

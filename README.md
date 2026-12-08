@@ -41,6 +41,7 @@ $ python3.11 -m pip install "speedupy[all]==X.Y.Z"
 | `redis` | `-s redis` |
 | `memcached` | `--mem-arch memcached-wt`, `--mem-arch memcached-wb` |
 | `all` | every one of the above |
+| `experimental` | `--exec-mode probabilistic-error` (scipy), outside `all`: see [docs/experimental.md](docs/experimental.md) |
 
 A backend whose driver is not installed stops with a message that names its extra.
 
@@ -77,7 +78,7 @@ $ docker start speedupy-container
 $ docker exec -it speedupy-container /bin/bash
 ```
 
-The image installs SpeeduPy from `/app` in editable mode, with every server driver, so the mounted folder is the code that runs.
+The image installs SpeeduPy from `/app` in editable mode, with every server driver and the extra `experimental`, so the mounted folder is the code that runs.
 
 ### Option 2: Host Machine (Manual Setup)
 

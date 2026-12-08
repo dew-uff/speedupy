@@ -15,6 +15,11 @@ output reached a minimum share of the calls (`probabilistic-counting`), or whose
 cached output stays within an error limit (`probabilistic-error`), is served from
 the cache.
 
+`probabilistic-error` needs scipy, which the default install does not bring:
+install the extra `experimental` (`pip install "speedupy[experimental]"`). Without
+it, the mode stops with a message that names the extra; the other two modes, and
+`manual` and `no-cache`, never import scipy (#186).
+
 The options that apply only to them are listed under "Experimental options
 (beta)" in `--help`: `--revalidation`, `--max-num-exec-til-revalidation`,
 `--reduction-factor`, `--min-num-exec`, `--min-mode-occurrence`,
