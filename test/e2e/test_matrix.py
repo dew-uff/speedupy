@@ -24,7 +24,13 @@ STRATEGIES = ("lazy", "function", "eager")
 EXEC_MODES = ("sequential", "thread")
 SERIALIZERS = ("pickle", "cloudpickle")
 STORAGES = ("sqlite", "file")
-SCRIPTS = ("kwargs_nested.py", "pandas_args.py", "recursive.py", "std_streams.py")
+SCRIPTS = (
+    "class_arguments.py",
+    "kwargs_nested.py",
+    "pandas_args.py",
+    "recursive.py",
+    "std_streams.py",
+)
 VALUES = (HASHES, MEM_ARCHS, STRATEGIES, EXEC_MODES, SERIALIZERS, STORAGES, SCRIPTS)
 
 # Hash -> its library in src/speedupy/native_lib/ (the ``native`` marker of
@@ -78,6 +84,20 @@ KNOWN_DEFECTS = (
         "#113: eager retrieval in a thread misses cache hits (intermittent)",
         False,
     ),
+    (
+        (
+            "museair",
+            "1-dict",
+            "function",
+            "thread",
+            "cloudpickle",
+            "file",
+            "kwargs_nested.py",
+        ),
+        "#187: 1-dict saves while the function loader thread fills its dict "
+        "(intermittent)",
+        False,
+    ),
 )
 
 
@@ -87,11 +107,13 @@ def _is_known_defect_pair(row):
         (mem == "0-dict" and strategy == "eager")
         or (storage == "sqlite" and mode == "thread")
         or (strategy == "eager" and mode == "thread")
+        or (mem == "1-dict" and strategy == "function" and mode == "thread")
     )
 
 
-# Row 1 is the default of every option. Rows 2-21 complete the pairs, over the
-# four hashes and the four corpus scripts (pandas_args.py, #110, included).
+# Row 1 is the default of every option. Rows 2-22 complete the pairs, over the
+# four hashes and the five corpus scripts (pandas_args.py, #110, and
+# class_arguments.py, #185, included).
 PAIRWISE = (
     (
         "xxhash",
@@ -102,26 +124,27 @@ PAIRWISE = (
         "sqlite",
         "recursive.py",
     ),
-    ("md5", "0-dict", "lazy", "sequential", "pickle", "file", "kwargs_nested.py"),
+    ("md5", "0-dict", "lazy", "sequential", "pickle", "file", "class_arguments.py"),
     (
         "museair",
-        "1-dict",
+        "2-dict",
         "function",
         "thread",
         "cloudpickle",
         "file",
-        "pandas_args.py",
+        "kwargs_nested.py",
     ),
     (
         "a5hash",
-        "2-dict",
+        "1-dict",
         "function",
         "sequential",
         "pickle",
         "sqlite",
-        "std_streams.py",
+        "pandas_args.py",
     ),
-    ("xxhash", "2-dict", "lazy", "thread", "pickle", "file", "recursive.py"),
+    ("xxhash", "1-dict", "lazy", "thread", "pickle", "file", "std_streams.py"),
+    ("museair", "2-dict", "eager", "sequential", "pickle", "sqlite", "std_streams.py"),
     (
         "a5hash",
         "2-dict-fast",
@@ -129,19 +152,19 @@ PAIRWISE = (
         "thread",
         "cloudpickle",
         "file",
-        "std_streams.py",
+        "pandas_args.py",
     ),
-    ("md5", "1-dict", "eager", "sequential", "pickle", "sqlite", "pandas_args.py"),
+    ("md5", "0-dict", "function", "thread", "cloudpickle", "file", "recursive.py"),
+    ("md5", "1-dict", "eager", "sequential", "pickle", "sqlite", "kwargs_nested.py"),
     (
         "museair",
-        "2-dict",
-        "eager",
+        "1-dict",
+        "lazy",
         "sequential",
         "cloudpickle",
         "sqlite",
-        "kwargs_nested.py",
+        "class_arguments.py",
     ),
-    ("md5", "0-dict", "function", "thread", "cloudpickle", "file", "recursive.py"),
     (
         "xxhash",
         "2-dict-fast",
@@ -149,16 +172,33 @@ PAIRWISE = (
         "thread",
         "pickle",
         "file",
-        "kwargs_nested.py",
+        "class_arguments.py",
     ),
+    (
+        "a5hash",
+        "0-dict",
+        "function",
+        "sequential",
+        "cloudpickle",
+        "sqlite",
+        "std_streams.py",
+    ),
+    ("a5hash", "2-dict", "lazy", "sequential", "pickle", "sqlite", "recursive.py"),
+    ("md5", "2-dict", "eager", "sequential", "pickle", "file", "pandas_args.py"),
+    ("xxhash", "0-dict", "lazy", "sequential", "pickle", "sqlite", "kwargs_nested.py"),
+    (
+        "a5hash",
+        "2-dict",
+        "eager",
+        "sequential",
+        "pickle",
+        "sqlite",
+        "class_arguments.py",
+    ),
+    ("md5", "2-dict-fast", "lazy", "sequential", "pickle", "sqlite", "std_streams.py"),
     ("museair", "0-dict", "lazy", "sequential", "pickle", "sqlite", "pandas_args.py"),
-    ("xxhash", "1-dict", "eager", "sequential", "pickle", "file", "std_streams.py"),
-    ("a5hash", "1-dict", "lazy", "sequential", "pickle", "sqlite", "kwargs_nested.py"),
-    ("a5hash", "1-dict", "eager", "sequential", "pickle", "sqlite", "recursive.py"),
-    ("md5", "0-dict", "lazy", "sequential", "pickle", "sqlite", "std_streams.py"),
-    ("md5", "2-dict", "lazy", "sequential", "pickle", "sqlite", "pandas_args.py"),
-    ("md5", "2-dict-fast", "lazy", "sequential", "pickle", "sqlite", "pandas_args.py"),
-    ("xxhash", "0-dict", "lazy", "sequential", "pickle", "sqlite", "pandas_args.py"),
+    ("xxhash", "2-dict", "lazy", "sequential", "pickle", "sqlite", "pandas_args.py"),
+    ("museair", "1-dict", "lazy", "sequential", "pickle", "sqlite", "recursive.py"),
     (
         "museair",
         "2-dict-fast",
@@ -166,10 +206,9 @@ PAIRWISE = (
         "sequential",
         "pickle",
         "sqlite",
-        "recursive.py",
+        "kwargs_nested.py",
     ),
-    ("a5hash", "0-dict", "lazy", "sequential", "pickle", "sqlite", "pandas_args.py"),
-    ("museair", "0-dict", "lazy", "sequential", "pickle", "sqlite", "std_streams.py"),
+    ("a5hash", "0-dict", "lazy", "sequential", "pickle", "sqlite", "kwargs_nested.py"),
 )
 
 

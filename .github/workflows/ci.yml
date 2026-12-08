@@ -112,7 +112,7 @@ jobs:
     # number today. Raise it in the pull request that adds tests; lower it only
     # with the reason written in the pull request.
     env:
-      MIN_TESTS: 688
+      MIN_TESTS: 702
     strategy:
       fail-fast: false
       matrix:
@@ -182,7 +182,7 @@ jobs:
     # minus 2. Raise it in the pull request that adds tests; lower it only with
     # the reason written in the pull request.
     env:
-      MIN_TESTS: 883
+      MIN_TESTS: 897
     # The lowest and the highest supported Python: the drivers and the pins
     # differ between them.
     strategy:
@@ -242,7 +242,7 @@ jobs:
     # pull request that adds hash tests; lower it only with the reason written
     # in the pull request.
     env:
-      MIN_TESTS: 126
+      MIN_TESTS: 128
     strategy:
       fail-fast: false
       matrix:

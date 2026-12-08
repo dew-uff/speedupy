@@ -180,6 +180,37 @@ class TestGetIdWithTheRealCanonicalForm(unittest.TestCase):
             self.hash.get_id("src", (a.astype(np.float32),)),
         )
 
+    def test_classes_in_the_arguments_give_an_id(self):
+        # #185: a class in the arguments ended the script with a TypeError.
+        import fractions
+
+        self.assertEqual(
+            self.hash.get_id("src", (fractions.Fraction,), {"k": [dict]}),
+            self.hash.get_id("src", (fractions.Fraction,), {"k": [dict]}),
+        )
+        self.assertNotEqual(
+            self.hash.get_id("src", (fractions.Fraction,)),
+            self.hash.get_id("src", (dict,)),
+        )
+
+    def test_a_class_gives_the_same_id_in_another_process(self):
+        # A key that depends on the process (a memory address) never hits.
+        import fractions
+        import subprocess
+        import sys
+
+        code = (
+            "import fractions\n"
+            "from speedupy.execute_exp.services.hashes.XXHashHash import XXHashHash\n"
+            "from speedupy.execute_exp.services.serializers.PickleSerializer "
+            "import PickleSerializer\n"
+            "print(XXHashHash(PickleSerializer()).get_id('src', (fractions.Fraction,)))\n"
+        )
+        other = subprocess.run(
+            [sys.executable, "-c", code], capture_output=True, text=True, check=True
+        ).stdout.strip()
+        self.assertEqual(other, self.hash.get_id("src", (fractions.Fraction,)))
+
     def test_the_leaf_bytes_cannot_be_confused_with_text(self):
         # A bytes leaf and a string with the same characters are not one key.
         self.assertNotEqual(
