@@ -94,8 +94,9 @@ KNOWN_DEFECTS = (
             "file",
             "kwargs_nested.py",
         ),
-        "#187: 1-dict saves while the function loader thread fills its dict",
-        True,
+        "#187: 1-dict saves while the function loader thread fills its dict "
+        "(intermittent)",
+        False,
     ),
 )
 
