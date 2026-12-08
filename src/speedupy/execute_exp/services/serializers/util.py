@@ -63,6 +63,11 @@ def to_canonical(obj: Any, visited: Optional[Set] = None) -> Any:
         return obj
 
     # --- Leaves that are not containers ---
+    # A class by reference, as pickle does: its namespace holds descriptors that
+    # have no canonical form and that pickle refuses (#185).
+    if isinstance(obj, type):
+        return {"__type__": f"{obj.__module__}.{obj.__qualname__}"}
+
     if isinstance(obj, np.ndarray):
         if obj.dtype.hasobject:
             return {

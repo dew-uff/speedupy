@@ -223,6 +223,64 @@ class TestToCanonicalPrivateState(unittest.TestCase):
         self.assertNotEqual(to_canonical(range(3)), to_canonical(range(4)))
 
 
+class _Plain:
+    x = 1
+
+
+class _WithProperty:
+    @property
+    def p(self):
+        return 1
+
+
+class _Holder:
+    def __init__(self, kind):
+        self._kind = {"k": kind}
+
+
+class TestToCanonicalClasses(unittest.TestCase):
+    # #185: a class was walked as an instance, through vars(cls), down to
+    # descriptors that pickle refuses, and the TypeError ended the script.
+
+    def test_a_class_is_identified_by_module_and_qualname(self):
+        self.assertEqual(to_canonical(_Plain), {"__type__": f"{__name__}._Plain"})
+
+    def test_a_class_with_a_property_has_a_form(self):
+        self.assertEqual(
+            to_canonical(_WithProperty), {"__type__": f"{__name__}._WithProperty"}
+        )
+
+    def test_a_builtin_class_has_a_form(self):
+        self.assertEqual(to_canonical(int), {"__type__": "builtins.int"})
+
+    def test_a_class_inside_containers_and_attributes_has_a_form(self):
+        expected = {"__type__": f"{__name__}._WithProperty"}
+        self.assertEqual(to_canonical([_WithProperty]), [expected])
+        self.assertEqual(to_canonical({"k": _WithProperty}), {"k": expected})
+        self.assertEqual(
+            to_canonical(_Holder(_WithProperty))["attributes"]["_kind"],
+            {"k": expected},
+        )
+
+    def test_different_classes_differ(self):
+        self.assertNotEqual(to_canonical(_Plain), to_canonical(_WithProperty))
+
+    def test_a_local_class_keeps_its_qualname(self):
+        class Local:
+            pass
+
+        self.assertEqual(
+            to_canonical(Local)["__type__"],
+            f"{__name__}.{Local.__qualname__}",
+        )
+        self.assertIn("<locals>", to_canonical(Local)["__type__"])
+
+    def test_an_instance_is_still_walked_by_its_attributes(self):
+        a, b = _Holder(1), _Holder(2)
+        self.assertNotEqual(to_canonical(a), to_canonical(b))
+        self.assertNotIn("__type__", to_canonical(a))
+
+
 class TestToCanonicalNumpy(unittest.TestCase):
     def test_the_same_array_twice_is_equal(self):
         self.assertEqual(
