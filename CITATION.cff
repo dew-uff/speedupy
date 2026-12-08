@@ -20,6 +20,6 @@ authors:
     family-names: Murta
     orcid: "https://orcid.org/0000-0002-5173-1247"
     affiliation: Universidade Federal Fluminense
-version: "2.0.0rc2"
+version: "2.0.0rc3"
 license: MIT
 repository-code: "https://github.com/dew-uff/speedupy"

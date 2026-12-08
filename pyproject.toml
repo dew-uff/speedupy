@@ -1,6 +1,6 @@
 [project]
 name = "speedupy"
-version = "2.0.0rc2"
+version = "2.0.0rc3"
 description = "Speeds up scripts by memoizing pure functions with a persistent cache."
 readme = "README.md"
 license = "MIT"
