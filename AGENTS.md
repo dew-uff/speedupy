@@ -220,8 +220,8 @@ it by running.
   small script.
 - **Server tests share state:** Redis database 0, the `speedupy` databases and
   the whole Memcached. They never run in parallel.
-- **Python:** 3.11 to 3.15 are supported, and numpy, scipy and pandas have
-  other versions from 3.15 on: see "Python versions".
+- **Python:** 3.11 to 3.15 are supported, and the lock resolves numpy, scipy
+  and pandas to other versions from 3.15 on: see "Python versions".
 - **Not collected by unittest:** unittest discovery skips `test/test_entities/`,
   which has no `__init__.py`. pytest collects it.
 - **Unraisable warnings:** the server storage tests define `__del__` that reads
@@ -394,12 +394,17 @@ The supported range is `requires-python` in `pyproject.toml`: Python 3.11 to
 supported when CI runs it in a blocking job, so the upper bound never goes
 beyond what CI runs.
 
-**Two pins from 3.15 on.** No version of numpy or scipy has wheels for the whole
-range, so `[project] dependencies` pins each twice, with a `python_version`
-marker (single quotes); pandas, in the dev group, has two ranges. The pins live
-in `pyproject.toml` only: there is no `requirements.txt` (#176), and the server
-drivers are the extras of D7 (`[project.optional-dependencies]`), installed in
-`.venv` through the group `drivers`.
+**Runtime dependencies are ranges; the lock pins (D12, #186).** numpy is
+`>=1.26.4,<3` in `[project] dependencies`, so the user's environment decides its
+version; scipy is the extra `experimental`, for `probabilistic-error` only, and
+the group `dev` installs it for the tests. `uv.lock` pins every version for
+development and CI, and resolves numpy and scipy to other versions from 3.15 on,
+since no version of either has wheels for the whole range. The `test` job also
+runs the suite at the floor of numpy, on 3.11; the floor is the numpy of the
+literal keys of `test_cache_keys.py`, and moving it moves that step. pandas, in
+the dev group, has two ranges. There is no `requirements.txt` (#176), and the
+server drivers are the extras of D7 (`[project.optional-dependencies]`),
+installed in `.venv` through the group `drivers`.
 
 **Cache keys.** `test_cache_keys.py` holds literal keys that every supported
 version must give. Some nested numpy values differ from what numpy 1 gave

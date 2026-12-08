@@ -1,6 +1,12 @@
 from math import isnan
 
-import scipy.stats as st
+try:
+    import scipy.stats as st
+except ImportError as error:
+    raise ImportError(
+        "The probabilistic-error execution mode needs scipy, which is not "
+        'installed; install it with: pip install "speedupy[experimental]"'
+    ) from error
 
 from speedupy.execute_exp.entitites.FunctionCallProv import FunctionCallProv
 from speedupy.execute_exp.entitites.Metadata import Metadata
